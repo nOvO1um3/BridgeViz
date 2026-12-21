@@ -99,10 +99,18 @@ namespace BridgeViz
                 rt.anchorMin = new Vector2(1f, 0.5f);
                 rt.anchorMax = new Vector2(1f, 0.5f);
                 rt.pivot = new Vector2(1f, 0.5f);
-                rt.anchoredPosition = new Vector2(-28f - (navIds.Length - 1 - i) * 142f, 0f);
+                rt.anchoredPosition = new Vector2(-112f - (navIds.Length - 1 - i) * 142f, 0f);
                 rt.sizeDelta = new Vector2(134f, 46f);
                 navButtons[id] = btn;
             }
+
+            var quit = UiKit.Button(top.transform, "BtnQuit", "退出", new Color(0.22f, 0.13f, 0.105f, 0.94f), UiKit.Cream, QuitApp, 18f, true);
+            var quitRt = quit.GetComponent<RectTransform>();
+            quitRt.anchorMin = new Vector2(1f, 0.5f);
+            quitRt.anchorMax = new Vector2(1f, 0.5f);
+            quitRt.pivot = new Vector2(1f, 0.5f);
+            quitRt.anchoredPosition = new Vector2(-28f, 0f);
+            quitRt.sizeDelta = new Vector2(74f, 42f);
 
             pagesRoot = new GameObject("PagesRoot", typeof(RectTransform)).GetComponent<RectTransform>();
             pagesRoot.SetParent(root, false);
@@ -591,6 +599,15 @@ namespace BridgeViz
         }
 
         // ---------------------------------------------------------------- Navigation / modes
+
+        private void QuitApp()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
         private void OnNav(string id)
         {
