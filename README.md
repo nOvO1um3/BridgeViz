@@ -4,11 +4,11 @@
 
 > 数据可视化 × 信息可视化 × 三维交互：把全国廊桥宏观数据、桥型与营造知识、木拱结构拆解和营造工序放进同一个可探索的 Unity 应用。
 
-## 当前完成度（原型 v0.6 · 五场景 + 动态溪水 + 四桥高精度模型）
+## 当前完成度（原型 v0.7 · 五场景 + 动态溪水 + 四桥高精度模型 + 自然山水地形植被）
 
 - **七个模块**：总览 / 数据地图 / 廊桥图鉴 / 结构实验室 / 代表档案 / 数据故事 / 营造工坊，顶部导航与“退出”按钮常驻；总览、结构实验室、代表档案、数据故事、营造工坊各 3 个子页，**数据地图、廊桥图鉴升级为 4 个子页**。
 - **五套可切换三维场景**：山水廊桥主场景（总览首页）、结构拆解实验室、营造工坊、**三维数据展厅**（数据地图第 4 子页）、**三维图鉴长廊**（廊桥图鉴第 4 子页）。总览首页右下角新增“切换暮色 / 切换日景”按钮。
-- **总览（3 子页）**：总览首页（三维廊桥主视觉 + 三项核心指标 + 日/暮色切换；**动态溪水**：`BridgeViz/Water` 着色器实时绘制顺流波纹、流光亮带、波峰泡沫与碎闪，15 条水纹顺流循环漂移，乌篷船随波轻微浮沉、漂移与侧倾；景观另有水面细纹、岸边石块与两岸树丛）、数据速览（6 个指标卡 + 省域构成分段条 + 指标口径说明）、阅读路径（推荐路线 + 模块入口卡，路径说明含各模块 4 个子页）。
+- **总览（3 子页）**：总览首页（三维廊桥主视觉 + 三项核心指标 + 日/暮色切换；**动态溪水**：`BridgeViz/Water` 着色器实时绘制顺流波纹、流光亮带、波峰泡沫与碎闪，15 条水纹顺流循环漂移，乌篷船随波轻微浮沉、漂移与侧倾；**自然山水地形与植被**：由 `landscape_gen.py` 程序化生成 `LandscapeSet.fbx`（约 18 万三角面，13 个网格根对象）——左右岸起伏草甸与远山三层剪影、石砌驳岸与青苔压顶石、河岸与河中苔石、两列踏步石小径、约 800 丛双面草叶草甸、白/黄/粉/紫野花簇、灌木、多枝阔叶树、层叠松树、临水垂柳（垂枝帘）、香蒲芦苇、睡莲与荷花；另配 12 只 `AmbientLife` 蝴蝶在花丛草甸上空巡游扇翅）、数据速览（6 个指标卡 + 省域构成分段条 + 指标口径说明）、阅读路径（推荐路线 + 模块入口卡，路径说明含各模块 4 个子页）。
 - **数据地图（4 子页）**：省域排行（柱阵对比 + 省份快速筛选 + 详情卡）、全国廊桥数据总表、口径与地图、**三维展厅**（4 组省域数据柱：福建 547 / 湖南 516 / 浙江 296 / 其他 12 省区 834；柱高映射数量、颜色区分省域；可点击柱体或右上悬浮展签，右侧卡片与对应柱体高亮同步；背景为 6 个年代 × 8 条演示样本的时间轴墙；支持自动旋转、重置视角与返回二维柱阵）。当前仍不展示未经授权的行政区划底图。
 - **廊桥图鉴（4 子页）**：桥型图鉴（四张可点击桥型卡 + 详情面板）、年代演变、营造流程、**三维长廊**（四个展台分别陈列四类廊桥的高精度缩比模型：木拱廊桥沿用 10.8 万面高精度模型，风雨桥 3.26 万面 / 44 种材质，石拱廊桥 2.1 万面 / 36 种材质，平廊桥 1.9 万面 / 41 种材质；由 Blender Python 生成 `GalleryBridges.fbx`，具备重檐桥亭、飞檐翘角、瓦垄、分水尖石墩、楔形拱券、错缝桥台、马头墙、栏杆（美人靠）、花格窗、灯笼与匾额等细节；点击展台/模型同步右侧卡片与地灯高亮；支持自动旋转、重置视角与返回桥型图鉴）。
 - **结构实验室（3 子页）**：构件拆解（八个构件，支持按钮/模型点选、爆炸拆解、复位、自动旋转与构件说明；增补环形展台、两侧灯带与后墙 3D 标题）、受力原理、操作指南。
@@ -44,12 +44,14 @@
 | `Assets/Scripts/Core/SceneFactory.cs` | 运行时搭建山水、实验室、工坊、三维数据展厅、三维图鉴长廊五套场景；展厅/长廊含世界空间展签、悬浮数据卡与程序化小模型 |
 | `Assets/Scripts/Core/WorkshopChallenge.cs` | 营造工坊步骤判定与反馈 |
 | `Assets/Scripts/Core/WaterMotion.cs` | 山水首页水景动画：驱动乌篷船浮沉漂移与 15 条水纹顺流循环移动 |
+| `Assets/Scripts/Core/AmbientLife.cs` | 山水首页蝴蝶动画：12 只蝴蝶在桥头花丛与草甸上空按 8 字轨迹巡游并扇动翅膀 |
 | `Assets/Resources/Models/GalleryBridges.fbx` | Blender 生成的后三座高精度桥模型（WindRain / StoneArch / FlatBridge，材质名 `M_lq_*` 复用 Langqiao 材质库），生成脚本 `C:\Users\iieao\Desktop\毕设\sculta_bridge\gallery_bridges_gen.py` |
 | `Assets/Shaders/BridgeVizWater.shader` | 动态溪水着色器（顺流波纹、流光亮带、波峰泡沫与阳光碎闪），材质为 `Resources/Materials/M_WaterFlow.mat` |
 | `Assets/Scripts/Interaction/*.cs` | 构件点击、爆炸拆解、相机轨道旋转与缩放、展项点击高亮（`ExhibitHotspot`）、展签朝向相机与浮动（`Billboard`） |
 | `Assets/Models/Langqiao/langqiao.fbx` | Blender 导出的高精度廊桥 FBX 源模型（8 个部件根节点，2446 个原始构件） |
 | `Assets/Models/Langqiao/Generated/` | 合并后的 68 个“部件 × 材质”网格资产 |
 | `Assets/Resources/Models/SceneProps.fbx` | Blender 程序化生成的 11 件场景道具套件（宫灯、石灯、松树、竹丛、香蒲、乌篷船、匾额、木格栅、柱础、大殿立柱、圆木堆），由 `SceneFactory.SpawnProp` 按名称实例化并按材质名重映射 |
+| `Assets/Resources/Models/LandscapeSet.fbx` | Blender 程序化生成的自然地形与植被套装（Terrain / Revetment / Rocks / Path / FarMountains / Meadow / Flowers / Shrubs / Trees / Pines / Willows / Reeds / Lilies），生成脚本 `C:\Users\iieao\Desktop\毕设\sculta_bridge\landscape_gen.py`，可编辑工程 `landscape_set.blend` |
 | `Assets/Resources/Models/LangqiaoHighDetail.prefab` | 运行时加载的合并高精度廊桥 Prefab（8 个部件 + 68 个 MeshRenderer/MeshCollider） |
 | `Assets/Resources/Materials/Langqiao/` | 66 个 URP/Lit PBR 材质 + 1 个兜底材质，由 `LangqiaoPalette.cs` 自动生成 |
 | `Assets/Editor/BridgeProjectSetup.cs` | 编辑器批处理：初始化资产、生成场景、构建 Windows 版本 |
@@ -58,7 +60,7 @@
 | `Assets/Editor/URPDetailVariantStripper.cs` | 保留 URP/Lit 所需变体（主光阴影、额外点光、软阴影、雾、自发光），避免构建时编译 6 万+ 变体 |
 | `Assets/Shaders/BridgeVizLit.shader` | 轻量自定义光照 Shader，用于展台、地面、山体与占位模型 |
 | `Assets/Resources/Fonts/` | 思源宋体 / Noto Sans SC 字体与 TMP 动态字体资产 |
-| `Assets/Resources/Materials/` | 13 个场景/占位模型材质资产 + `Langqiao/` 高精度模型材质 |
+| `Assets/Resources/Materials/` | 13 个场景/占位模型材质 + 43 个地形/植被/花木材质 + `Langqiao/` 高精度模型材质 |
 
 ## 高精度模型重新导入
 
@@ -92,6 +94,16 @@ Copy-Item "C:\Users\iieao\Desktop\毕设\sculta_bridge\langqiao.fbx" "D:\BridgeV
 ```
 
 > 说明：脚本按道具名（`Lantern` / `StoneLantern` / `PineTree` / `BambooClump` / `ReedClump` / `Boat` / `Plaque` / `LatticePanel` / `ColumnBase` / `HallColumn` / `LogPile`）生成独立根对象后再合并为一个多材质网格。Unity 导入后子对象自带 −90° 左右的 X 轴校正，`SceneFactory.SpawnProp` 用外层 holder 承担摆放位置/旋转/缩放，因此切勿覆盖模板子对象的 `localRotation`，否则道具会横躺。
+
+## 自然地形与植被套装重新生成
+
+`landscape_gen.py` 用确定性随机种子在 Blender 中重建两岸地形、驳岸、踏步小径、远山、草甸、野花、灌木、阔叶树、松树、垂柳、芦苇与睡莲，并导出 FBX 到 `Assets/Resources/Models/LandscapeSet.fbx`：
+
+```powershell
+& "D:\blender\blender.exe" -b -P "C:\Users\iieao\Desktop\毕设\sculta_bridge\landscape_gen.py"
+```
+
+> 说明：FBX 导入 Unity 时 X 轴会左右镜像（脚本内 `u` 为横向，Unity 世界 x = −u）；镜头位于左前方（Unity 世界 x≈−12），因此生成脚本中 **u>0 且 v∈[−17,−2] 的近景区域**不要放大树，否则会挡住首页主视觉。`SceneFactory.SpawnLandscapeSet` 按子对象名与 `M_*` 材质名从 `Resources/Materials` 重映射材质。
 
 ## 数据口径与待办
 

@@ -79,6 +79,33 @@ namespace BridgeViz.EditorTools
             {
                 Debug.LogWarning("[BridgeViz] BridgeViz/Water shader not found, fallback to static water.");
             }
+
+            // 山水首页自然地形与植被材质（与 LandscapeSet.fbx 内材质名一一对应）
+            string[,] extraMats = new string[,]
+            {
+                {"M_Grass","#3A6742","0.12","0",""}, {"M_GrassB","#417146","0.12","0",""}, {"M_GrassC","#4F8350","0.14","0",""},
+                {"M_GrassD","#2B5439","0.11","0",""}, {"M_Moss","#567849","0.12","0",""}, {"M_HillGrass","#2A5340","0.10","0",""},
+                {"M_Dirt","#665741","0.10","0",""}, {"M_PathStone","#85806F","0.26","0",""}, {"M_PathStoneB","#6E6B5E","0.22","0",""},
+                {"M_StoneDark","#454F49","0.22","0",""}, {"M_MossStone","#5F7A50","0.16","0",""}, {"M_Rock","#6E7570","0.22","0",""},
+                {"M_RockDark","#4C5852","0.18","0",""}, {"M_HillNear","#1E463C","0.08","0",""}, {"M_HillMid","#173B36","0.06","0",""},
+                {"M_HillFar","#102E2E","0.04","0",""},
+                {"M_Trunk","#4A3625","0.16","0",""}, {"M_TrunkMoss","#575A3E","0.14","0",""},
+                {"M_Leaf","#3F7B4A","0.16","0",""}, {"M_LeafLight","#5D9655","0.18","0",""}, {"M_LeafDark","#2B5B3F","0.14","0",""},
+                {"M_Pine","#2B5B49","0.14","0",""}, {"M_PineLight","#437859","0.16","0",""}, {"M_PineDark","#1F463A","0.12","0",""},
+                {"M_Willow","#7BA659","0.16","0",""}, {"M_WillowLight","#9DBF70","0.18","0",""},
+                {"M_Shrub","#366B46","0.14","0",""}, {"M_ShrubLight","#548A50","0.16","0",""},
+                {"M_GrassBlade","#4E874D","0.14","0",""}, {"M_GrassBladeLight","#71A458","0.16","0",""}, {"M_GrassBladeDark","#326444","0.12","0",""},
+                {"M_FlowerStem","#487644","0.14","0",""}, {"M_FlowerWhite","#EDE5CF","0.32","0","#2E2C26"},
+                {"M_FlowerYellow","#E8BC4B","0.30","0","#3E3113"}, {"M_FlowerPink","#E89BAF","0.30","0","#38232A"},
+                {"M_FlowerPurple","#AD87D4","0.30","0","#2B2136"}, {"M_FlowerCenter","#E9A93A","0.34","0","#43300F"},
+                {"M_ReedGreen","#7C9E50","0.16","0",""}, {"M_ReedGold","#B8904B","0.22","0",""},
+                {"M_Lily","#3A7749","0.42","0",""}, {"M_LilyLight","#5E9B58","0.44","0",""},
+                {"M_LilyFlower","#F7BCCD","0.38","0","#40303A"}, {"M_LilyCenter","#F4C852","0.38","0","#4C3A14"},
+            };
+            for (int i = 0; i < extraMats.GetLength(0); i++)
+            {
+                CreateMaterial(shader, dir, extraMats[i, 0], extraMats[i, 1], float.Parse(extraMats[i, 2], System.Globalization.CultureInfo.InvariantCulture), 0f, extraMats[i, 4] == "" ? null : extraMats[i, 4]);
+            }
         }
 
         private static void CreateMaterial(Shader shader, string dir, string name, string hex, float smoothness, float metallic, string emissionHex)

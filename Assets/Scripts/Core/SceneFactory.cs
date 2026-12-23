@@ -47,6 +47,10 @@ namespace BridgeViz
         private static bool galleryBridgesChecked;
         private static readonly Dictionary<string, Transform> galleryBridgeTemplates = new Dictionary<string, Transform>();
         private static readonly Dictionary<string, Material> galleryMatCache = new Dictionary<string, Material>();
+        private const string LandscapeSetPath = "Models/LandscapeSet";
+        private static GameObject landscapeSetPrefab;
+        private static bool landscapeSetChecked;
+        private static readonly Dictionary<string, Material> landscapeMatCache = new Dictionary<string, Material>();
 
         private struct DetailPartDef
         {
@@ -210,17 +214,12 @@ namespace BridgeViz
             var root = new GameObject("LandscapeRoot");
             // Water
             CreatePrimitive(root.transform, PrimitiveType.Plane, "溪流", new Vector3(0f, -0.05f, 0f), Quaternion.identity, new Vector3(16f, 1f, 16f), waterMat, false);
-            // Banks
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "左岸", new Vector3(-10f, 0.3f, 0f), Quaternion.identity, new Vector3(7f, 0.9f, 34f), bankMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "右岸", new Vector3(10f, 0.3f, 0f), Quaternion.identity, new Vector3(7f, 0.9f, 34f), bankMat, false);
-            // 石砌驳岸，让桥台与两岸自然衔接
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "左岸驳岸", new Vector3(-6.55f, 0.20f, 0f), Quaternion.identity, new Vector3(0.45f, 0.52f, 34f), stoneMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "右岸驳岸", new Vector3(6.55f, 0.20f, 0f), Quaternion.identity, new Vector3(0.45f, 0.52f, 34f), stoneMat, false);
-            // 远处山峦：用柔和起伏的圆丘代替生硬的斜方块，在雾气中形成层次
-            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_01", new Vector3(-26f, 1.8f, 40f), Quaternion.identity, new Vector3(38f, 12f, 24f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_02", new Vector3(-4f, 2.4f, 46f), Quaternion.identity, new Vector3(34f, 15f, 26f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_03", new Vector3(20f, 2.0f, 42f), Quaternion.identity, new Vector3(36f, 13f, 24f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_04", new Vector3(42f, 1.6f, 46f), Quaternion.identity, new Vector3(30f, 11f, 22f), hillMat, false);
+            // —— 自然地形与植被套装：起伏草甸、石砌驳岸、青苔石、草丛野花、灌木、阔叶树、层叠松树、临水垂柳、香蒲芦苇、睡莲与远山剪影 ——
+            SpawnLandscapeSet(root.transform);
+            // 花丛上方的蝴蝶群落，给静态草甸增加生气
+            var life = root.AddComponent<AmbientLife>();
+            System.Func<string, Material> wingMat = n => Resources.Load<Material>("Materials/" + n);
+            life.Init(new[] { wingMat("M_FlowerYellow"), wingMat("M_FlowerWhite"), wingMat("M_FlowerPink"), wingMat("M_FlowerPurple") }, woodDarkMat);
             // 水面波纹带：沿溪流方向的浅色流光细带，由 WaterMotion 驱动向下游持续漂移
             var ripples = new List<Transform>();
             float[] rippleX = { -2.4f, 2.8f, -1.1f, 3.6f, -3.8f, 0.6f, -4.6f, 4.5f, 1.7f, -0.4f, 3.1f, -2.9f, 0.1f, -1.9f, 4.9f };
@@ -234,42 +233,20 @@ namespace BridgeViz
                     new Vector3(0.055f, 0.010f, rippleLen[i]), waterLightMat, false);
                 ripples.Add(r.transform);
             }
-            // 岸边石块
-            AddRock(root.transform, new Vector3(-6.35f, 0.36f, -4.6f), new Vector3(0.8f, 0.42f, 0.9f), 12f);
-            AddRock(root.transform, new Vector3(-6.15f, 0.32f, -1.2f), new Vector3(0.55f, 0.34f, 0.7f), -18f);
-            AddRock(root.transform, new Vector3(6.35f, 0.34f, -5.4f), new Vector3(0.7f, 0.38f, 0.85f), 24f);
-            AddRock(root.transform, new Vector3(6.2f, 0.30f, 2.2f), new Vector3(0.6f, 0.32f, 0.65f), -8f);
-            // 两岸树丛：把视线收束到廊桥主体，同时补足山水空间层次
-            AddTree(root.transform, new Vector3(-10.9f, 0.75f, 5.6f), 3.7f, 1.9f, foliageMat);
-            AddTree(root.transform, new Vector3(-12.2f, 0.75f, 10.4f), 3.1f, 1.6f, foliageDarkMat);
-            AddTree(root.transform, new Vector3(-11.8f, 0.75f, -3.8f), 3.3f, 1.7f, foliageDarkMat);
-            AddTree(root.transform, new Vector3(-9.4f, 0.75f, 11.8f), 2.7f, 1.4f, foliageMat);
-            AddTree(root.transform, new Vector3(10.8f, 0.75f, 5.2f), 3.6f, 1.8f, foliageMat);
-            AddTree(root.transform, new Vector3(12.1f, 0.75f, 9.6f), 3.0f, 1.5f, foliageDarkMat);
-            AddTree(root.transform, new Vector3(11.9f, 0.75f, -4.2f), 3.2f, 1.65f, foliageDarkMat);
-            AddTree(root.transform, new Vector3(9.2f, 0.75f, 12.2f), 2.6f, 1.35f, foliageMat);
-            // —— Blender 道具套件：乌篷船、芦苇、石灯、松树与竹丛，让山水场景更完整 ——
+            // —— Blender 道具套件：乌篷船与石灯，让山水场景更生动 ——
             var boat = SpawnProp(root.transform, "Boat", new Vector3(2.7f, -0.035f, -5.2f), Quaternion.Euler(0f, 72f, 0f), 0.95f);
             // 水景动画：船身轻微浮沉、漂移，水纹顺流循环移动
             var waterMotion = root.AddComponent<WaterMotion>();
             waterMotion.boat = boat != null ? boat.transform : null;
             waterMotion.ripples = ripples.ToArray();
-            SpawnProp(root.transform, "ReedClump", new Vector3(5.55f, -0.04f, -6.7f), Quaternion.Euler(0f, 24f, 0f), 0.98f);
-            SpawnProp(root.transform, "ReedClump", new Vector3(5.95f, -0.04f, -4.1f), Quaternion.Euler(0f, 130f, 0f), 0.82f);
-            SpawnProp(root.transform, "ReedClump", new Vector3(6.05f, -0.04f, -1.9f), Quaternion.Euler(0f, 210f, 0f), 0.90f);
-            SpawnProp(root.transform, "ReedClump", new Vector3(-5.85f, -0.04f, -5.6f), Quaternion.Euler(0f, 70f, 0f), 0.90f);
-            SpawnProp(root.transform, "ReedClump", new Vector3(-5.95f, -0.04f, -2.6f), Quaternion.Euler(0f, 160f, 0f), 0.82f);
-            SpawnProp(root.transform, "StoneLantern", new Vector3(7.95f, 0.75f, -3.9f), Quaternion.Euler(0f, 12f, 0f), 1.0f);
-            SpawnProp(root.transform, "StoneLantern", new Vector3(-7.95f, 0.75f, -3.9f), Quaternion.Euler(0f, -10f, 0f), 1.0f);
-            AddPointLight(root.transform, "石灯暖光_R", new Vector3(7.95f, 1.85f, -3.9f), new Color(1f, 0.72f, 0.42f), 2.4f, 6.5f);
-            AddPointLight(root.transform, "石灯暖光_L", new Vector3(-7.95f, 1.85f, -3.9f), new Color(1f, 0.72f, 0.42f), 2.0f, 6.5f);
-            SpawnProp(root.transform, "PineTree", new Vector3(-14.6f, 0.75f, 4.0f), Quaternion.Euler(0f, 25f, 0f), 1.15f);
-            SpawnProp(root.transform, "PineTree", new Vector3(-13.4f, 0.75f, 10.2f), Quaternion.Euler(0f, 110f, 0f), 1.0f);
-            SpawnProp(root.transform, "PineTree", new Vector3(13.9f, 0.75f, 3.4f), Quaternion.Euler(0f, 65f, 0f), 1.2f);
-            SpawnProp(root.transform, "PineTree", new Vector3(15.2f, 0.75f, 9.4f), Quaternion.Euler(0f, 150f, 0f), 1.05f);
-            SpawnProp(root.transform, "BambooClump", new Vector3(8.8f, 0.75f, 3.4f), Quaternion.Euler(0f, 35f, 0f), 1.0f);
-            SpawnProp(root.transform, "BambooClump", new Vector3(-8.9f, 0.75f, 2.2f), Quaternion.Euler(0f, 140f, 0f), 1.05f);
-            SpawnProp(root.transform, "BambooClump", new Vector3(12.4f, 0.75f, -1.2f), Quaternion.Euler(0f, 210f, 0f), 0.95f);
+            // 桥头石灯（位于压平后的桥头平台边缘）
+            SpawnProp(root.transform, "StoneLantern", new Vector3(8.35f, 0.74f, -2.75f), Quaternion.Euler(0f, 12f, 0f), 1.0f);
+            SpawnProp(root.transform, "StoneLantern", new Vector3(-8.35f, 0.74f, -2.75f), Quaternion.Euler(0f, -10f, 0f), 1.0f);
+            SpawnProp(root.transform, "StoneLantern", new Vector3(8.35f, 0.74f, 2.85f), Quaternion.Euler(0f, 8f, 0f), 0.96f);
+            SpawnProp(root.transform, "StoneLantern", new Vector3(-8.35f, 0.74f, 2.85f), Quaternion.Euler(0f, -6f, 0f), 0.96f);
+            AddPointLight(root.transform, "石灯暖光_R", new Vector3(8.35f, 1.84f, -2.75f), new Color(1f, 0.72f, 0.42f), 2.4f, 6.5f);
+            AddPointLight(root.transform, "石灯暖光_L", new Vector3(-8.35f, 1.84f, -2.75f), new Color(1f, 0.72f, 0.42f), 2.0f, 6.5f);
+            AddPointLight(root.transform, "石灯暖光_R2", new Vector3(8.35f, 1.84f, 2.85f), new Color(1f, 0.72f, 0.42f), 1.6f, 5.5f);
             // Bridge（景观模式隐藏展示底座，让桥台自然落在两岸之间）
             BuildBridge(root.transform, new Vector3(0f, -0.03f, 0f), 1f, 0.42f, true);
             return root;
@@ -906,6 +883,59 @@ namespace BridgeViz
             }
             foreach (var c in go.GetComponentsInChildren<Collider>(true))
                 if (c != null) Object.Destroy(c);
+            return holder;
+        }
+
+        private static Material ResolveLandscapeMaterial(Material src)
+        {
+            string n = src != null ? src.name : "";
+            if (n.EndsWith(" (Instance)")) n = n.Substring(0, n.Length - 11);
+            if (landscapeMatCache.TryGetValue(n, out var cached)) return cached;
+            Material found = null;
+            if (n.StartsWith("M_")) found = Resources.Load<Material>("Materials/" + n);
+            if (found == null) found = ResolvePropMaterial(src);
+            landscapeMatCache[n] = found;
+            return found;
+        }
+
+        private static GameObject SpawnLandscapeSet(Transform parent)
+        {
+            if (!landscapeSetChecked)
+            {
+                landscapeSetChecked = true;
+                landscapeSetPrefab = Resources.Load<GameObject>(LandscapeSetPath);
+                if (landscapeSetPrefab == null)
+                    Debug.LogWarning("[BridgeViz] 未找到地形植被套装：" + LandscapeSetPath);
+            }
+            if (landscapeSetPrefab == null) return null;
+            var holder = new GameObject("LandscapeSet");
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = Vector3.zero;
+            holder.transform.localRotation = Quaternion.identity;
+            holder.transform.localScale = Vector3.one;
+            int childCount = 0;
+            foreach (Transform tpl in landscapeSetPrefab.transform)
+            {
+                var go = Object.Instantiate(tpl.gameObject);
+                go.name = tpl.name;
+                go.transform.SetParent(holder.transform, false);
+                // 保留 FBX 导入自带的轴向校正旋转与缩放
+                go.transform.localPosition = tpl.localPosition;
+                go.transform.localRotation = tpl.localRotation;
+                go.transform.localScale = tpl.localScale;
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null) continue;
+                    var srcMats = r.sharedMaterials;
+                    var dstMats = new Material[srcMats.Length];
+                    for (int i = 0; i < srcMats.Length; i++) dstMats[i] = ResolveLandscapeMaterial(srcMats[i]);
+                    r.sharedMaterials = dstMats;
+                }
+                foreach (var c in go.GetComponentsInChildren<Collider>(true))
+                    if (c != null) Object.Destroy(c);
+                childCount++;
+            }
+            Debug.Log("[BridgeViz] LandscapeSet spawned children=" + childCount);
             return holder;
         }
 

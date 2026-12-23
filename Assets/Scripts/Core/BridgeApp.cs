@@ -1693,9 +1693,9 @@ namespace BridgeViz
             {
                 ApplyLandscapeMood();
                 if (currentPage == "home")
-                    world.orbit.SetView(new Vector3(-4.2f, 2.2f, 0f), 20f, 24f, 10f, true);
+                    world.orbit.SetView(new Vector3(-4.2f, 2.2f, 0f), 20f, 24f, 10f, false);
                 else
-                    world.orbit.SetView(new Vector3(-1.2f, 2.4f, 0f), 19f, 22f, 10f, true);
+                    world.orbit.SetView(new Vector3(-1.2f, 2.4f, 0f), 19f, 22f, 10f, false);
                 ClearHighlight();
                 ClearExhibitHighlights();
             }
