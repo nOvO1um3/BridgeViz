@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -20,13 +21,18 @@ namespace BridgeViz
         public GameObject landscapeRoot;
         public GameObject labRoot;
         public GameObject workshopRoot;
+        public GameObject dataHallRoot;
+        public GameObject galleryRoot;
         public BridgeInstance labBridge;
         public BridgeInstance workshopBridge;
+        public List<ExhibitHotspot> dataHallHotspots = new List<ExhibitHotspot>();
+        public List<ExhibitHotspot> galleryHotspots = new List<ExhibitHotspot>();
     }
 
     public static class SceneFactory
     {
-        private static Material woodMat, woodDarkMat, woodLightMat, stoneMat, roofMat, goldMat, ringMat, waterMat, bankMat, hillMat, floorMat, pedestalMat, backdropMat, benchMat;
+        private static Material woodMat, woodDarkMat, woodLightMat, stoneMat, stoneLightMat, roofMat, goldMat, ringMat, waterMat, waterLightMat, bankMat, hillMat, floorMat, pedestalMat, backdropMat, benchMat;
+        private static Material foliageMat, foliageDarkMat, wallMat, lightStripMat, provGoldMat, provTealMat, provBlueMat, provMutedMat, metalMat;
 
         private const string HighDetailPrefabPath = "Models/LangqiaoHighDetail";
         private static GameObject highDetailPrefab;
@@ -102,6 +108,8 @@ namespace BridgeViz
             bundle.landscapeRoot = BuildLandscape();
             bundle.labRoot = BuildLab(bundle, out bundle.labBridge);
             bundle.workshopRoot = BuildWorkshop(bundle, out bundle.workshopBridge);
+            bundle.dataHallRoot = BuildDataHall(bundle);
+            bundle.galleryRoot = BuildGallery(bundle);
             return bundle;
         }
 
@@ -111,16 +119,27 @@ namespace BridgeViz
             woodDarkMat = MakeLit("M_WoodDark", UiKit.Hex("#6E4326"), 0.24f);
             woodLightMat = MakeLit("M_WoodLight", UiKit.Hex("#C08A55"), 0.30f);
             stoneMat = MakeLit("M_Stone", UiKit.Hex("#7B827C"), 0.22f);
+            stoneLightMat = MakeLit("M_StoneLight", UiKit.Hex("#A6ADA4"), 0.26f);
             roofMat = MakeLit("M_Roof", UiKit.Hex("#2B3B3A"), 0.36f);
             goldMat = MakeLit("M_Gold", UiKit.Hex("#D8B25A"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.75f);
             ringMat = MakeLit("M_Gold", UiKit.Hex("#8C7A45"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.16f);
             waterMat = MakeLit("M_Water", UiKit.Hex("#143F42"), 0.92f, 0.05f);
+            waterLightMat = MakeLit("M_WaterLight", UiKit.Hex("#1F5658"), 0.95f, 0.08f);
             bankMat = MakeLit("M_Bank", UiKit.Hex("#29483A"), 0.18f);
             hillMat = MakeLit("M_Hill", UiKit.Hex("#152E2A"), 0.12f);
             floorMat = MakeLit("M_LabFloor", UiKit.Hex("#101C19"), 0.62f);
             pedestalMat = MakeLit("M_Pedestal", UiKit.Hex("#22342E"), 0.42f);
             backdropMat = MakeLit("M_Backdrop", UiKit.Hex("#15251F"), 0.12f);
             benchMat = MakeLit("M_Bench", UiKit.Hex("#3A2A1C"), 0.24f);
+            foliageMat = MakeLit("M_Foliage", UiKit.Hex("#2C5B49"), 0.14f);
+            foliageDarkMat = MakeLit("M_FoliageDark", UiKit.Hex("#204438"), 0.12f);
+            wallMat = MakeLit("M_HallWall", UiKit.Hex("#0D1B18"), 0.16f);
+            lightStripMat = MakeLit("M_LightStrip", UiKit.Hex("#8FD7C2"), 0.2f, 0f, UiKit.Hex("#55B79E") * 0.85f);
+            provGoldMat = MakeLit("M_DataGold", UiKit.Hex("#B98B3F"), 0.46f, 0.22f);
+            provTealMat = MakeLit("M_DataTeal", UiKit.Hex("#2E7D6B"), 0.44f, 0.12f);
+            provBlueMat = MakeLit("M_DataBlue", UiKit.Hex("#3F7890"), 0.44f, 0.12f);
+            provMutedMat = MakeLit("M_DataMuted", UiKit.Hex("#5E746C"), 0.36f, 0.05f);
+            metalMat = MakeLit("M_Metal", UiKit.Hex("#9AA3A0"), 0.68f, 0.55f);
         }
 
         private static Material MakeLit(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
@@ -186,9 +205,43 @@ namespace BridgeViz
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_02", new Vector3(-4f, 2.4f, 46f), Quaternion.identity, new Vector3(34f, 15f, 26f), hillMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_03", new Vector3(20f, 2.0f, 42f), Quaternion.identity, new Vector3(36f, 13f, 24f), hillMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_04", new Vector3(42f, 1.6f, 46f), Quaternion.identity, new Vector3(30f, 11f, 22f), hillMat, false);
+            // 水面波纹带：几条浅色细带，让溪流不至于是一整块纯色
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_01", new Vector3(-2.4f, -0.036f, -3.4f), Quaternion.Euler(0f, 7f, 0f), new Vector3(2.6f, 0.012f, 0.08f), waterLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_02", new Vector3(2.8f, -0.036f, -5.2f), Quaternion.Euler(0f, -5f, 0f), new Vector3(3.4f, 0.012f, 0.09f), waterLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_03", new Vector3(-1.1f, -0.036f, -7.0f), Quaternion.Euler(0f, 4f, 0f), new Vector3(2.2f, 0.012f, 0.07f), waterLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_04", new Vector3(3.6f, -0.036f, -8.4f), Quaternion.Euler(0f, -8f, 0f), new Vector3(1.8f, 0.012f, 0.07f), waterLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_05", new Vector3(-3.8f, -0.036f, 5.2f), Quaternion.Euler(0f, 5f, 0f), new Vector3(2.4f, 0.012f, 0.07f), waterLightMat, false);
+            // 岸边石块
+            AddRock(root.transform, new Vector3(-6.35f, 0.36f, -4.6f), new Vector3(0.8f, 0.42f, 0.9f), 12f);
+            AddRock(root.transform, new Vector3(-6.15f, 0.32f, -1.2f), new Vector3(0.55f, 0.34f, 0.7f), -18f);
+            AddRock(root.transform, new Vector3(6.35f, 0.34f, -5.4f), new Vector3(0.7f, 0.38f, 0.85f), 24f);
+            AddRock(root.transform, new Vector3(6.2f, 0.30f, 2.2f), new Vector3(0.6f, 0.32f, 0.65f), -8f);
+            // 两岸树丛：把视线收束到廊桥主体，同时补足山水空间层次
+            AddTree(root.transform, new Vector3(-10.9f, 0.75f, 5.6f), 3.7f, 1.9f, foliageMat);
+            AddTree(root.transform, new Vector3(-12.2f, 0.75f, 10.4f), 3.1f, 1.6f, foliageDarkMat);
+            AddTree(root.transform, new Vector3(-11.8f, 0.75f, -3.8f), 3.3f, 1.7f, foliageDarkMat);
+            AddTree(root.transform, new Vector3(-9.4f, 0.75f, 11.8f), 2.7f, 1.4f, foliageMat);
+            AddTree(root.transform, new Vector3(10.8f, 0.75f, 5.2f), 3.6f, 1.8f, foliageMat);
+            AddTree(root.transform, new Vector3(12.1f, 0.75f, 9.6f), 3.0f, 1.5f, foliageDarkMat);
+            AddTree(root.transform, new Vector3(11.9f, 0.75f, -4.2f), 3.2f, 1.65f, foliageDarkMat);
+            AddTree(root.transform, new Vector3(9.2f, 0.75f, 12.2f), 2.6f, 1.35f, foliageMat);
             // Bridge（景观模式隐藏展示底座，让桥台自然落在两岸之间）
             BuildBridge(root.transform, new Vector3(0f, -0.03f, 0f), 1f, 0.42f, true);
             return root;
+        }
+
+        private static void AddTree(Transform parent, Vector3 basePos, float height, float spread, Material foliage)
+        {
+            float trunkH = height * 0.42f;
+            CreatePrimitive(parent, PrimitiveType.Cylinder, "树干", basePos + new Vector3(0f, trunkH * 0.5f, 0f), Quaternion.identity, new Vector3(0.16f, trunkH * 0.5f, 0.16f), woodDarkMat, false);
+            CreatePrimitive(parent, PrimitiveType.Sphere, "树冠_下", basePos + new Vector3(0f, height * 0.56f, 0f), Quaternion.identity, new Vector3(spread, height * 0.42f, spread), foliage, false);
+            CreatePrimitive(parent, PrimitiveType.Sphere, "树冠_中", basePos + new Vector3(0.12f * spread, height * 0.76f, 0.08f * spread), Quaternion.identity, new Vector3(spread * 0.82f, height * 0.38f, spread * 0.82f), foliage, false);
+            CreatePrimitive(parent, PrimitiveType.Sphere, "树冠_上", basePos + new Vector3(-0.1f * spread, height * 0.94f, 0f), Quaternion.identity, new Vector3(spread * 0.58f, height * 0.3f, spread * 0.58f), foliage, false);
+        }
+
+        private static void AddRock(Transform parent, Vector3 pos, Vector3 scale, float yaw)
+        {
+            CreatePrimitive(parent, PrimitiveType.Sphere, "岸石", pos, Quaternion.Euler(0f, yaw, 8f), scale, stoneMat, false);
         }
 
         private static GameObject BuildLab(WorldBundle bundle, out BridgeInstance bridge)
@@ -196,7 +249,13 @@ namespace BridgeViz
             var root = new GameObject("LabRoot");
             CreatePrimitive(root.transform, PrimitiveType.Plane, "展厅地面", new Vector3(0f, -0.03f, 0f), Quaternion.identity, new Vector3(5f, 1f, 5f), floorMat, false);
             // 仅保留地面与背景墙，避免大面积圆形展台在透视下像一块阴影
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "展台外环", new Vector3(0f, -0.018f, 0f), Quaternion.identity, new Vector3(11.2f, 0.008f, 11.2f), ringMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "展台内盘", new Vector3(0f, -0.010f, 0f), Quaternion.identity, new Vector3(10.9f, 0.008f, 10.9f), pedestalMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Cube, "背景墙", new Vector3(0f, 7f, 11f), Quaternion.identity, new Vector3(38f, 16f, 0.3f), backdropMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "灯带_L", new Vector3(-11.5f, 5.6f, 10.7f), Quaternion.identity, new Vector3(0.10f, 8.6f, 0.08f), lightStripMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "灯带_R", new Vector3(11.5f, 5.6f, 10.7f), Quaternion.identity, new Vector3(0.10f, 8.6f, 0.08f), lightStripMat, false);
+            MakeTextCanvas(root.transform, "LabWallTitle", new Vector3(0f, 8.9f, 10.72f), new Vector2(900f, 110f), 0.0065f, null,
+                "STRUCTURE LAB  ·  三节苗与五节苗的互承体系", 28f, UiKit.Gold, false, TextAlignmentOptions.Center, true);
 
             var fill1 = new GameObject("LabLightWarm");
             fill1.transform.SetParent(root.transform, false);
@@ -222,6 +281,30 @@ namespace BridgeViz
             CreatePrimitive(root.transform, PrimitiveType.Cube, "工坊背景墙", new Vector3(0f, 6f, 9f), Quaternion.identity, new Vector3(30f, 14f, 0.3f), backdropMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Cube, "木料_01", new Vector3(-8f, 0.35f, 2.7f), Quaternion.Euler(0f, 12f, 90f), new Vector3(0.32f, 4.5f, 0.32f), woodDarkMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Cube, "木料_02", new Vector3(-7.2f, 0.35f, 2.9f), Quaternion.Euler(0f, 8f, 90f), new Vector3(0.28f, 4f, 0.28f), woodLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "木料_03", new Vector3(-8.6f, 0.20f, 3.1f), Quaternion.Euler(0f, 18f, 90f), new Vector3(0.22f, 3.6f, 0.22f), woodMat, false);
+            // 靠墙木料架与备料
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "木料架_横板", new Vector3(7.6f, 2.4f, 8.55f), Quaternion.identity, new Vector3(5.2f, 0.14f, 0.5f), woodDarkMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "木料架_立板", new Vector3(7.6f, 4.0f, 8.55f), Quaternion.identity, new Vector3(5.2f, 0.14f, 0.5f), woodDarkMat, false);
+            for (int i = 0; i < 5; i++)
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "备料_" + i, new Vector3(5.45f + i * 1.05f, 2.72f + (i % 2) * 0.10f, 8.48f), Quaternion.Euler(0f, 0f, 88f), new Vector3(0.26f, 3.6f, 0.26f), i % 2 == 0 ? woodLightMat : woodMat, false);
+            // 墙上工具：锯、木槌、凿子与角尺
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "工具板", new Vector3(-7.8f, 4.2f, 8.78f), Quaternion.identity, new Vector3(5.4f, 1.9f, 0.10f), MakeLit("M_ToolBoard", UiKit.Hex("#1D2B24"), 0.2f), false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "手锯_锯片", new Vector3(-8.6f, 4.55f, 8.68f), Quaternion.Euler(0f, 0f, -8f), new Vector3(1.5f, 0.34f, 0.05f), metalMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "手锯_手柄", new Vector3(-9.42f, 4.45f, 8.68f), Quaternion.Euler(0f, 0f, -8f), new Vector3(0.46f, 0.28f, 0.12f), woodLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "木槌_槌头", new Vector3(-6.9f, 4.6f, 8.68f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.34f, 0.34f, 0.34f), woodDarkMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "木槌_柄", new Vector3(-6.9f, 3.95f, 8.68f), Quaternion.identity, new Vector3(0.10f, 0.42f, 0.10f), woodLightMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "凿子_01", new Vector3(-5.7f, 4.35f, 8.68f), Quaternion.identity, new Vector3(0.07f, 0.55f, 0.07f), metalMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "角尺", new Vector3(-5.05f, 4.25f, 8.68f), Quaternion.Euler(0f, 0f, 6f), new Vector3(0.10f, 1.0f, 0.06f), metalMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "角尺_横", new Vector3(-5.28f, 3.82f, 8.68f), Quaternion.identity, new Vector3(0.55f, 0.10f, 0.06f), metalMat, false);
+            // 吊灯：两盏暖光工坊灯
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(root.transform, PrimitiveType.Cylinder, "吊灯_线", new Vector3(side * 6.4f, 8.0f, 2.6f), Quaternion.identity, new Vector3(0.04f, 2.2f, 0.04f), metalMat, false);
+                CreatePrimitive(root.transform, PrimitiveType.Cylinder, "吊灯_罩", new Vector3(side * 6.4f, 5.65f, 2.6f), Quaternion.identity, new Vector3(1.15f, 0.16f, 1.15f), roofMat, false);
+                CreatePrimitive(root.transform, PrimitiveType.Sphere, "吊灯_灯泡", new Vector3(side * 6.4f, 5.45f, 2.6f), Quaternion.identity, new Vector3(0.34f, 0.34f, 0.34f), goldMat, false);
+            }
+            MakeTextCanvas(root.transform, "WorkshopBoard", new Vector3(7.8f, 6.7f, 8.78f), new Vector2(520f, 150f), 0.0062f, new Color(0.05f, 0.10f, 0.08f, 0.92f),
+                "<color=#D8B25A><b>廊桥营造</b></color>\n<size=80%>选木 · 编拱 · 架桥 · 铺面 · 建廊</size>", 28f, UiKit.Cream, false, TextAlignmentOptions.Center, false);
 
             var fill = new GameObject("WorkshopLight");
             fill.transform.SetParent(root.transform, false);
@@ -231,6 +314,360 @@ namespace BridgeViz
 
             bridge = BuildBridge(root.transform, new Vector3(0f, 0.06f, 0f), 0.88f, 0.34f, false);
             return root;
+        }
+
+        // ---------------------------------------------------------------- 数据展厅（3D 数据柱 + 悬浮面板 + 时间轴墙）
+
+        private static GameObject BuildDataHall(WorldBundle bundle)
+        {
+            var root = new GameObject("DataHallRoot");
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "展厅地面", new Vector3(0f, -0.08f, 3f), Quaternion.identity, new Vector3(44f, 0.08f, 44f), floorMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "地面光环_外", new Vector3(0f, 0.004f, 1f), Quaternion.identity, new Vector3(13.6f, 0.006f, 13.6f), ringMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cylinder, "地面光环_内", new Vector3(0f, 0.010f, 1f), Quaternion.identity, new Vector3(13.2f, 0.006f, 13.2f), floorMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "展厅背景墙", new Vector3(0f, 6.0f, 8.9f), Quaternion.identity, new Vector3(32f, 13.0f, 0.4f), wallMat, false);
+            for (int i = -2; i <= 2; i++)
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "背景灯带_" + i, new Vector3(i * 5.3f, 5.4f, 8.65f), Quaternion.identity, new Vector3(0.08f, 9.6f, 0.06f), lightStripMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "顶部长灯", new Vector3(0f, 9.8f, 3.2f), Quaternion.identity, new Vector3(13f, 0.06f, 0.12f), lightStripMat, false);
+
+            var stats = BridgeRepository.ProvinceStats;
+            float[] xs = { -4.6f, -1.55f, 1.55f, 4.7f };
+            Material[] mats = { provGoldMat, provTealMat, provBlueMat, provMutedMat };
+            Color[] cols = { UiKit.Hex("#B98B3F"), UiKit.Hex("#2E7D6B"), UiKit.Hex("#3F7890"), UiKit.Hex("#5E746C") };
+            int max = 1;
+            for (int i = 0; i < stats.Count; i++) if (stats[i].count > max) max = stats[i].count;
+
+            for (int i = 0; i < stats.Count && i < xs.Length; i++)
+            {
+                var s = stats[i];
+                float h = 0.55f + s.count / (float)max * 3.65f;
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "柱基座_" + i, new Vector3(xs[i], 0.14f, 0f), Quaternion.identity, new Vector3(1.62f, 0.28f, 1.62f), pedestalMat, false);
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "柱基座台面_" + i, new Vector3(xs[i], 0.31f, 0f), Quaternion.identity, new Vector3(1.80f, 0.06f, 1.80f), stoneMat, false);
+
+                var exhibit = new GameObject("Exhibit_" + s.name);
+                exhibit.transform.SetParent(root.transform, false);
+                exhibit.transform.localPosition = new Vector3(xs[i], 0f, 0f);
+
+                var body = CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "柱体", new Vector3(0f, 0.34f + h * 0.5f, 0f), Quaternion.identity, new Vector3(0.95f, h, 0.95f), mats[i], true);
+                CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "柱帽", new Vector3(0f, 0.34f + h + 0.04f, 0f), Quaternion.identity, new Vector3(1.07f, 0.08f, 1.07f), goldMat, false);
+                var glow = CreatePrimitive(exhibit.transform, PrimitiveType.Cylinder, "柱脚光环", new Vector3(0f, 0.345f, 0f), Quaternion.identity, new Vector3(2.05f, 0.008f, 2.05f), ringMat, false);
+
+                var hot = exhibit.AddComponent<ExhibitHotspot>();
+                hot.kind = "province";
+                hot.id = s.name;
+                hot.baseColor = cols[i];
+                hot.highlightRenderers = new[] { body.GetComponent<Renderer>(), glow.GetComponent<Renderer>() };
+                bundle.dataHallHotspots.Add(hot);
+
+                MakeTextCanvas(exhibit.transform, "省域标签", new Vector3(0f, 0.34f + h + 0.68f, 0f), new Vector2(360f, 150f), 0.0062f, new Color(0.03f, 0.07f, 0.06f, 0.82f),
+                    "<b>" + s.name + "</b>\n<size=76%><color=#D8B25A>" + s.count.ToString("N0") + " 座</color></size>", 30f, UiKit.Cream, false, TextAlignmentOptions.Center, true);
+            }
+
+            // 时间轴墙：展示 8 条演示样本的年代分布，明确标注“演示样本”；整组上移到柱顶标签上方，避免遮挡柱体
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "时间轴墙板", new Vector3(0f, 6.02f, 7.75f), Quaternion.identity, new Vector3(10.4f, 3.60f, 0.18f), backdropMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "时间轴墙_上框", new Vector3(0f, 7.83f, 7.6f), Quaternion.identity, new Vector3(10.2f, 0.06f, 0.08f), ringMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "时间轴墙_下框", new Vector3(0f, 4.22f, 7.6f), Quaternion.identity, new Vector3(10.2f, 0.06f, 0.08f), ringMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "时间轴线", new Vector3(0f, 5.14f, 7.40f), Quaternion.identity, new Vector3(9.2f, 0.035f, 0.06f), goldMat, false);
+            MakeTextCanvas(root.transform, "时间轴标题", new Vector3(0f, 7.42f, 7.52f), new Vector2(940f, 90f), 0.0074f, null,
+                "时间轴墙  ·  演示样本年代分布（共 8 条）", 34f, UiKit.Gold, true, TextAlignmentOptions.Center, true);
+
+            string[] eras = { "唐", "宋", "元", "明", "清", "近现代" };
+            for (int i = 0; i < eras.Length; i++)
+            {
+                int count = 0;
+                foreach (var b in BridgeRepository.Bridges) if (b.era == eras[i]) count++;
+                float x = -3.6f + i * 1.44f;
+                float h = count > 0 ? 0.18f + count * 0.36f : 0.10f;
+                var barMat = count <= 0 ? provMutedMat : (count >= 3 ? provGoldMat : provTealMat);
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "年代柱_" + eras[i], new Vector3(x, 5.14f + h * 0.5f, 7.32f), Quaternion.identity, new Vector3(0.34f, h, 0.34f), barMat, false);
+                MakeTextCanvas(root.transform, "年代标签_" + eras[i], new Vector3(x, 4.66f, 7.24f), new Vector2(214f, 112f), 0.0065f, new Color(0.03f, 0.07f, 0.06f, 0.78f),
+                    "<b>" + eras[i] + "</b> <size=72%>" + count + "条</size>", 25f, UiKit.Cream, false, TextAlignmentOptions.Center, true);
+            }
+
+            AddPointLight(root.transform, "展厅暖光", new Vector3(-5.4f, 5.4f, -3f), new Color(1f, 0.80f, 0.55f), 7f, 23f);
+            AddPointLight(root.transform, "展厅冷光", new Vector3(5.4f, 5.4f, -3f), new Color(0.60f, 0.86f, 0.90f), 6f, 23f);
+            AddPointLight(root.transform, "时间轴补光", new Vector3(0f, 6.2f, 4.4f), new Color(1f, 0.84f, 0.62f), 5.5f, 20f);
+            return root;
+        }
+
+        // ---------------------------------------------------------------- 图鉴长廊（4 种桥型的 3D 展台）
+
+        private static GameObject BuildGallery(WorldBundle bundle)
+        {
+            var root = new GameObject("GalleryRoot");
+            CreatePrimitive(root.transform, PrimitiveType.Plane, "长廊地面", new Vector3(0f, -0.03f, 2.2f), Quaternion.identity, new Vector3(4.2f, 1f, 4.8f), floorMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊背景墙", new Vector3(0f, 6.0f, 8.9f), Quaternion.identity, new Vector3(34f, 13.0f, 0.4f), wallMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊踢脚线", new Vector3(0f, 0.10f, 8.62f), Quaternion.identity, new Vector3(33.6f, 0.10f, 0.10f), ringMat, false);
+            for (int i = -2; i <= 2; i++)
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊灯带_" + i, new Vector3(i * 5.2f, 5.4f, 8.65f), Quaternion.identity, new Vector3(0.08f, 9.6f, 0.06f), lightStripMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊顶部灯槽", new Vector3(0f, 9.8f, 2.8f), Quaternion.identity, new Vector3(17f, 0.06f, 0.14f), lightStripMat, false);
+
+            float[] xs = { -5.2f, -1.75f, 1.75f, 5.2f };
+            string[] titles = { "木拱廊桥", "风雨桥", "石拱廊桥", "平廊桥" };
+            string[] subs = { "三节苗 · 五节苗编木拱", "侗族桥亭 · 长廊", "石拱券 · 木廊屋", "梁桥 · 廊屋" };
+            Color[] cols = { UiKit.Hex("#B98B3F"), UiKit.Hex("#2E7D6B"), UiKit.Hex("#3F7890"), UiKit.Hex("#5E746C") };
+
+            for (int i = 0; i < 4; i++)
+            {
+                var exhibit = new GameObject("GalleryExhibit_" + i);
+                exhibit.transform.SetParent(root.transform, false);
+                exhibit.transform.localPosition = new Vector3(xs[i], 0f, 0f);
+
+                CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "展台底座", new Vector3(0f, 0.17f, 0f), Quaternion.identity, new Vector3(3.10f, 0.34f, 2.82f), pedestalMat, false);
+                CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "展台台面", new Vector3(0f, 0.38f, 0f), Quaternion.identity, new Vector3(3.24f, 0.08f, 2.96f), stoneMat, false);
+                CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "展台金边", new Vector3(0f, 0.365f, -1.50f), Quaternion.identity, new Vector3(2.65f, 0.045f, 0.035f), ringMat, false);
+                var pad = CreatePrimitive(exhibit.transform, PrimitiveType.Cube, "展台地灯", new Vector3(0f, -0.014f, 0f), Quaternion.identity, new Vector3(3.36f, 0.026f, 3.10f), ringMat, false);
+
+                var holder = new GameObject("模型_" + titles[i]);
+                holder.transform.SetParent(exhibit.transform, false);
+                holder.transform.localPosition = new Vector3(0f, 0.43f, 0f);
+                holder.transform.localRotation = Quaternion.Euler(0f, i < 2 ? 18f : -12f, 0f);
+                holder.transform.localScale = Vector3.one * 0.84f;
+                switch (i)
+                {
+                    case 0: BuildMiniMugong(holder.transform); break;
+                    case 1: BuildMiniWindRain(holder.transform); break;
+                    case 2: BuildMiniStoneArch(holder.transform); break;
+                    default: BuildMiniFlatBridge(holder.transform); break;
+                }
+
+                var hot = exhibit.AddComponent<ExhibitHotspot>();
+                hot.kind = "typology";
+                hot.id = titles[i];
+                hot.index = i;
+                hot.baseColor = cols[i];
+                hot.highlightRenderers = new[] { pad.GetComponent<Renderer>() };
+                bundle.galleryHotspots.Add(hot);
+
+                var box = exhibit.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 1.45f, 0f);
+                box.size = new Vector3(3.40f, 2.95f, 2.20f);
+
+                MakeTextCanvas(exhibit.transform, "展签", new Vector3(0f, 3.02f, -0.15f), new Vector2(340f, 126f), 0.0056f, new Color(0.03f, 0.07f, 0.06f, 0.84f),
+                    "<b>" + titles[i] + "</b>\n<size=70%>" + subs[i] + "</size>", 26f, UiKit.Cream, false, TextAlignmentOptions.Center, true);
+
+                AddPointLight(exhibit.transform, "展台射灯", new Vector3(0f, 4.35f, -0.7f), new Color(1f, 0.86f, 0.66f), 4.6f, 10f);
+            }
+            return root;
+        }
+
+        private static void BuildMiniMugong(Transform parent)
+        {
+            var prefab = LoadHighDetailPrefab();
+            if (prefab != null)
+            {
+                var model = Object.Instantiate(prefab, parent);
+                model.name = "木拱廊桥_高精度";
+                model.transform.localPosition = new Vector3(0f, 0.027f, 0f);
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one * 0.095f;
+                var plinth = FindDeepChild(model.transform, "mat_plinth_dark");
+                if (plinth != null) plinth.gameObject.SetActive(false);
+                return;
+            }
+            // 兜底：若 Prefab 缺失，用程序化小木拱代替
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 prev = Vector3.zero;
+                for (int k = 0; k <= 10; k++)
+                {
+                    float t = k / 10f;
+                    float x = Mathf.Lerp(-1.45f, 1.45f, t);
+                    float y = 0.12f + 0.72f * (1f - Mathf.Pow(x / 1.45f, 2f));
+                    var p = new Vector3(x, y, side * 0.34f);
+                    if (k > 0) AddBeamG(parent, "编木拱", prev, p, 0.13f, 0.13f, side > 0 ? woodMat : woodDarkMat);
+                    prev = p;
+                }
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥面", new Vector3(0f, 0.98f, 0f), Quaternion.identity, new Vector3(3.2f, 0.10f, 0.92f), woodLightMat, false);
+            for (int k = -2; k <= 2; k++)
+            {
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_L", new Vector3(k * 0.72f, 1.30f, -0.36f), Quaternion.identity, new Vector3(0.07f, 0.27f, 0.07f), woodMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_R", new Vector3(k * 0.72f, 1.30f, 0.36f), Quaternion.identity, new Vector3(0.07f, 0.27f, 0.07f), woodMat, false);
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_L", new Vector3(0f, 1.63f, -0.27f), Quaternion.Euler(-24f, 0f, 0f), new Vector3(3.3f, 0.08f, 0.72f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_R", new Vector3(0f, 1.63f, 0.27f), Quaternion.Euler(24f, 0f, 0f), new Vector3(3.3f, 0.08f, 0.72f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊", new Vector3(0f, 1.80f, 0f), Quaternion.identity, new Vector3(3.35f, 0.07f, 0.10f), woodDarkMat, false);
+            CreatePrimitive(parent, PrimitiveType.Sphere, "屋脊宝顶", new Vector3(0f, 1.90f, 0f), Quaternion.identity, Vector3.one * 0.14f, goldMat, false);
+        }
+
+        private static void BuildMiniWindRain(Transform parent)
+        {
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥台_L", new Vector3(-1.55f, 0.28f, 0f), Quaternion.identity, new Vector3(0.34f, 0.56f, 1.05f), stoneMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥台_R", new Vector3(1.55f, 0.28f, 0f), Quaternion.identity, new Vector3(0.34f, 0.56f, 1.05f), stoneMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥面", new Vector3(0f, 0.62f, 0f), Quaternion.identity, new Vector3(3.5f, 0.14f, 0.96f), woodLightMat, false);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_上", new Vector3(0f, 1.02f, side * 0.455f), Quaternion.identity, new Vector3(3.35f, 0.06f, 0.06f), woodDarkMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_下", new Vector3(0f, 0.85f, side * 0.455f), Quaternion.identity, new Vector3(3.35f, 0.05f, 0.05f), woodDarkMat, false);
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "廊顶_L", new Vector3(0f, 1.46f, -0.28f), Quaternion.Euler(-22f, 0f, 0f), new Vector3(3.25f, 0.08f, 0.70f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "廊顶_R", new Vector3(0f, 1.46f, 0.28f), Quaternion.Euler(22f, 0f, 0f), new Vector3(3.25f, 0.08f, 0.70f), roofMat, false);
+
+            float[] tx = { -1.02f, 0f, 1.02f };
+            float[] top = { 1.50f, 1.86f, 1.50f };
+            for (int i = 0; i < 3; i++)
+            {
+                float x = tx[i], t = top[i];
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sz = -1; sz <= 1; sz += 2)
+                        CreatePrimitive(parent, PrimitiveType.Cylinder, "亭柱", new Vector3(x + sx * 0.34f, (0.69f + t) * 0.5f, sz * 0.34f), Quaternion.identity, new Vector3(0.075f, (t - 0.69f) * 0.5f, 0.075f), woodMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "亭檐_下", new Vector3(x, t + 0.03f, 0f), Quaternion.Euler(0f, 45f, 0f), new Vector3(0.96f, 0.09f, 0.96f), roofMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "亭檐_上", new Vector3(x, t + 0.31f, 0f), Quaternion.Euler(0f, 45f, 0f), new Vector3(0.64f, 0.08f, 0.64f), roofMat, false);
+                CreatePrimitive(parent, PrimitiveType.Sphere, "亭顶宝珠", new Vector3(x, t + 0.46f, 0f), Quaternion.identity, new Vector3(0.14f, 0.14f, 0.14f), goldMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "亭檐_腰线", new Vector3(x, t - 0.04f, 0f), Quaternion.identity, new Vector3(0.88f, 0.045f, 0.88f), goldMat, false);
+            }
+        }
+
+        private static void BuildMiniStoneArch(Transform parent)
+        {
+            CreatePrimitive(parent, PrimitiveType.Cube, "石桥台_L", new Vector3(-1.48f, 0.44f, 0f), Quaternion.identity, new Vector3(0.44f, 0.88f, 1.02f), stoneMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "石桥台_R", new Vector3(1.48f, 0.44f, 0f), Quaternion.identity, new Vector3(0.44f, 0.88f, 1.02f), stoneMat, false);
+            const int segs = 10;
+            float cy = -0.12f, radius = 1.15f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z = side * 0.30f;
+                Vector3 prev = Vector3.zero;
+                for (int k = 0; k <= segs; k++)
+                {
+                    float a = Mathf.Lerp(22f, 158f, k / (float)segs) * Mathf.Deg2Rad;
+                    var p = new Vector3(Mathf.Cos(a) * radius, cy + Mathf.Sin(a) * radius, z);
+                    if (k > 0) AddBeamG(parent, "石拱券", prev, p, 0.21f, 0.24f, stoneLightMat);
+                    prev = p;
+                }
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "拱肩_L", new Vector3(-0.84f, 1.08f, 0f), Quaternion.identity, new Vector3(0.56f, 0.36f, 0.92f), stoneMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "拱肩_R", new Vector3(0.84f, 1.08f, 0f), Quaternion.identity, new Vector3(0.56f, 0.36f, 0.92f), stoneMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥面", new Vector3(0f, 1.31f, 0f), Quaternion.identity, new Vector3(3.2f, 0.14f, 1.0f), woodLightMat, false);
+            for (int k = -3; k <= 3; k++)
+            {
+                float x = k * 0.48f;
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_L", new Vector3(x, 1.66f, -0.36f), Quaternion.identity, new Vector3(0.065f, 0.28f, 0.065f), woodMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_R", new Vector3(x, 1.66f, 0.36f), Quaternion.identity, new Vector3(0.065f, 0.28f, 0.065f), woodMat, false);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_上", new Vector3(0f, 1.88f, side * 0.405f), Quaternion.identity, new Vector3(2.95f, 0.055f, 0.055f), woodDarkMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_下", new Vector3(0f, 1.70f, side * 0.405f), Quaternion.identity, new Vector3(2.95f, 0.05f, 0.05f), woodDarkMat, false);
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_L", new Vector3(0f, 2.03f, -0.27f), Quaternion.Euler(-24f, 0f, 0f), new Vector3(3.15f, 0.08f, 0.70f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_R", new Vector3(0f, 2.03f, 0.27f), Quaternion.Euler(24f, 0f, 0f), new Vector3(3.15f, 0.08f, 0.70f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊", new Vector3(0f, 2.20f, 0f), Quaternion.identity, new Vector3(3.22f, 0.07f, 0.10f), woodDarkMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊饰_L", new Vector3(-1.58f, 2.28f, 0f), Quaternion.Euler(0f, 0f, 26f), new Vector3(0.36f, 0.07f, 0.09f), goldMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊饰_R", new Vector3(1.58f, 2.28f, 0f), Quaternion.Euler(0f, 0f, -26f), new Vector3(0.36f, 0.07f, 0.09f), goldMat, false);
+        }
+
+        private static void BuildMiniFlatBridge(Transform parent)
+        {
+            float[] px = { -1.28f, 0f, 1.28f };
+            foreach (float x in px)
+            {
+                CreatePrimitive(parent, PrimitiveType.Cube, "石墩", new Vector3(x, 0.46f, 0f), Quaternion.identity, new Vector3(0.34f, 0.92f, 0.96f), stoneMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "石墩帽", new Vector3(x, 0.97f, 0f), Quaternion.identity, new Vector3(0.52f, 0.11f, 1.06f), stoneLightMat, false);
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "石梁桥面", new Vector3(0f, 1.08f, 0f), Quaternion.identity, new Vector3(3.5f, 0.15f, 1.0f), woodLightMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥面侧板_L", new Vector3(0f, 1.08f, -0.52f), Quaternion.identity, new Vector3(3.52f, 0.18f, 0.06f), woodDarkMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "桥面侧板_R", new Vector3(0f, 1.08f, 0.52f), Quaternion.identity, new Vector3(3.52f, 0.18f, 0.06f), woodDarkMat, false);
+            for (int k = -3; k <= 3; k++)
+            {
+                float x = k * 0.48f;
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_L", new Vector3(x, 1.55f, -0.37f), Quaternion.identity, new Vector3(0.065f, 0.38f, 0.065f), woodMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cylinder, "廊柱_R", new Vector3(x, 1.55f, 0.37f), Quaternion.identity, new Vector3(0.065f, 0.38f, 0.065f), woodMat, false);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_上", new Vector3(0f, 1.80f, side * 0.41f), Quaternion.identity, new Vector3(3.05f, 0.055f, 0.055f), woodDarkMat, false);
+                CreatePrimitive(parent, PrimitiveType.Cube, "栏杆_下", new Vector3(0f, 1.62f, side * 0.41f), Quaternion.identity, new Vector3(3.05f, 0.05f, 0.05f), woodDarkMat, false);
+            }
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_L", new Vector3(0f, 1.98f, -0.27f), Quaternion.Euler(-22f, 0f, 0f), new Vector3(3.2f, 0.08f, 0.70f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_R", new Vector3(0f, 1.98f, 0.27f), Quaternion.Euler(22f, 0f, 0f), new Vector3(3.2f, 0.08f, 0.70f), roofMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊", new Vector3(0f, 2.15f, 0f), Quaternion.identity, new Vector3(3.26f, 0.07f, 0.10f), woodDarkMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊饰_L", new Vector3(-1.60f, 2.22f, 0f), Quaternion.Euler(0f, 0f, 26f), new Vector3(0.34f, 0.07f, 0.09f), goldMat, false);
+            CreatePrimitive(parent, PrimitiveType.Cube, "屋脊饰_R", new Vector3(1.60f, 2.22f, 0f), Quaternion.Euler(0f, 0f, -26f), new Vector3(0.34f, 0.07f, 0.09f), goldMat, false);
+        }
+
+        // ---------------------------------------------------------------- 世界空间展签 / 悬浮面板辅助
+
+        private static GameObject MakeTextCanvas(Transform parent, string name, Vector3 pos, Vector2 size, float scale, Color? bg, string text, float fontSize, Color fg, bool serif, TextAlignmentOptions align, bool billboard, float pad = 16f)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Canvas));
+            go.transform.SetParent(parent, false);
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = size;
+            rt.localScale = Vector3.one * scale;
+            rt.localPosition = pos;
+            rt.localRotation = Quaternion.identity;
+            if (bg.HasValue)
+            {
+                var img = UiKit.Panel(go.transform, "Bg", bg.Value, false);
+                UiKit.Stretch(img.gameObject);
+            }
+            var label = UiKit.Label(go.transform, "Label", text, fontSize, fg, false, serif, align);
+            UiKit.Stretch(label.gameObject, pad, pad * 0.45f, pad, pad * 0.45f);
+            if (billboard)
+            {
+                var bb = go.AddComponent<Billboard>();
+                bb.cam = Camera.main;
+            }
+            return go;
+        }
+
+        private static void MakeInfoCard(Transform parent, string name, Vector3 pos, string title, string value, string sub, Color accent, float phase)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Canvas));
+            go.transform.SetParent(parent, false);
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(560f, 240f);
+            rt.localScale = Vector3.one * 0.0062f;
+            rt.localPosition = pos;
+            rt.localRotation = Quaternion.identity;
+
+            var bg = UiKit.Panel(go.transform, "Bg", new Color(0.035f, 0.085f, 0.072f, 0.92f), false);
+            UiKit.Stretch(bg.gameObject);
+            var bar = UiKit.RawRect(go.transform, "Accent", accent);
+            var brt = bar.rectTransform;
+            brt.anchorMin = new Vector2(0f, 0f); brt.anchorMax = new Vector2(0f, 1f);
+            brt.pivot = new Vector2(0f, 0.5f);
+            brt.anchoredPosition = new Vector2(22f, 0f);
+            brt.sizeDelta = new Vector2(5f, -44f);
+
+            var t = UiKit.Label(go.transform, "Title", title, 23f, UiKit.Muted, true, false, TextAlignmentOptions.TopLeft);
+            UiKit.Place(t.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(44f, -24f), new Vector2(480f, 34f));
+            var v = UiKit.Label(go.transform, "Value", value, 56f, accent, true, false, TextAlignmentOptions.TopLeft);
+            UiKit.Place(v.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -64f), new Vector2(480f, 76f));
+            var s = UiKit.Label(go.transform, "Sub", sub, 20f, UiKit.Cream, false, false, TextAlignmentOptions.TopLeft);
+            UiKit.Place(s.gameObject, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(44f, -152f), new Vector2(490f, 60f));
+
+            var bb = go.AddComponent<Billboard>();
+            bb.cam = Camera.main;
+            bb.bobAmplitude = 0.10f;
+            bb.bobSpeed = 0.75f;
+            bb.bobPhase = phase;
+        }
+
+        private static void AddPointLight(Transform parent, string name, Vector3 pos, Color color, float intensity, float range)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+        }
+
+        private static void AddBeamG(Transform parent, string name, Vector3 a, Vector3 b, float thicknessY, float thicknessZ, Material mat)
+        {
+            Vector3 mid = (a + b) * 0.5f;
+            Vector3 dir = b - a;
+            float len = dir.magnitude;
+            Quaternion rot = Quaternion.FromToRotation(Vector3.right, dir.normalized);
+            CreatePrimitive(parent, PrimitiveType.Cube, name, mid, rot, new Vector3(len + 0.03f, thicknessY, thicknessZ), mat, false);
         }
 
         private static GameObject LoadHighDetailPrefab()

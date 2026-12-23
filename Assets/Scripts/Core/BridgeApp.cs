@@ -66,6 +66,18 @@ namespace BridgeViz
         private float workshopRunTime;
         private bool workshopRunning;
 
+        // 三维展厅 / 图鉴长廊
+        private readonly List<ExhibitHotspot> dataHallHotspots = new List<ExhibitHotspot>();
+        private readonly List<ExhibitHotspot> galleryHotspots = new List<ExhibitHotspot>();
+        private ExhibitHotspot hoveredHotspot;
+        private readonly Dictionary<string, string> activeSubpage = new Dictionary<string, string>();
+        private string selectedProvinceName = "福建";
+        private TMP_Text hallProvinceTitle, hallProvinceBody, hallProvinceHint;
+        private TMP_Text hallTypoTag, hallTypoTitle, hallTypoBody, hallTypoMeta;
+        private TMP_Text hallAutoLabel, galleryAutoLabel;
+        private bool duskMode;
+        private TMP_Text duskLabel;
+
         private static readonly (string title, string tag, string desc, string rep, string core, string dist)[] TypologyData =
         {
             ("木拱廊桥", "闽浙山区代表", "用短木与长木交错编成拱架，桥上建廊屋遮风避雨，是浙南、闽东北最具辨识度的廊桥形制。", "代表：万安桥、北涧桥、溪东桥", "核心结构：三节苗 + 五节苗编木拱，节点相互挤压形成整体受力。", "主要分布：浙江南部、福建东北部山区溪流与古道要冲。"),
@@ -87,6 +99,9 @@ namespace BridgeViz
 
             workshop = world.workshopRoot.AddComponent<WorkshopChallenge>();
             workshop.Setup(world.workshopBridge.parts.ToArray());
+
+            if (world.dataHallHotspots != null) dataHallHotspots.AddRange(world.dataHallHotspots);
+            if (world.galleryHotspots != null) galleryHotspots.AddRange(world.galleryHotspots);
 
             BuildUI();
             ShowPage("home");
@@ -130,8 +145,20 @@ namespace BridgeViz
         private void ShowSubpage(string module, string id)
         {
             if (!subPages.ContainsKey(module) || !subPages[module].ContainsKey(id)) return;
+            activeSubpage[module] = id;
             foreach (var kv in subPages[module]) kv.Value.SetActive(kv.Key == id);
             if (subTabBars.ContainsKey(module) && subTabBars[module] != null) subTabBars[module].SetAsLastSibling();
+
+            // 三维展厅 / 长廊需要露出 3D 场景，其余子页保留深色页面底
+            if (pages.ContainsKey(module))
+            {
+                var dim = pages[module].transform.Find("PageDim");
+                if (dim != null)
+                {
+                    bool hall = (module == "map" && id == "map_hall") || (module == "typology" && id == "typo_hall");
+                    dim.gameObject.SetActive(!hall);
+                }
+            }
 
             if (subTabButtons.ContainsKey(module))
             {
@@ -144,9 +171,16 @@ namespace BridgeViz
                 }
             }
 
+            if (module == currentPage) ApplyModeForView();
+
+            if (module == "map" && id == "map_hall")
+            {
+                RefreshHallProvinceUI();
+                RefreshExhibitHighlights();
+            }
             if (module == "archive" && id == "archive_compare") RefreshCompareView();
             if (module == "workshop" && id == "workshop_record") RefreshWorkshopRecord();
-            if (module == "typology" && id == "typo_types") SelectTypologyType(selectedTypologyIndex);
+            if (module == "typology" && (id == "typo_types" || id == "typo_hall")) SelectTypologyType(selectedTypologyIndex);
         }
 
         // ---------------------------------------------------------------- UI construction
@@ -330,6 +364,15 @@ namespace BridgeViz
             var ct = UiKit.Label(credit.transform, "CreditText", "数据地图底图将在正式版接入自然资源部标准地图并标注审图号", 14f, UiKit.Muted, false, false, TextAlignmentOptions.Center);
             UiKit.Stretch(ct.gameObject, 16f, 0f, 16f, 0f);
 
+            var btnMood = UiKit.Button(s0.transform, "BtnMood", "切换暮色", new Color(0.09f, 0.17f, 0.14f, 0.92f), UiKit.Gold, () => ToggleLandscapeMood(), 16f, true);
+            var mrt = btnMood.GetComponent<RectTransform>();
+            mrt.anchorMin = new Vector2(1f, 0f);
+            mrt.anchorMax = new Vector2(1f, 0f);
+            mrt.pivot = new Vector2(1f, 0f);
+            mrt.anchoredPosition = new Vector2(-36f, 106f);
+            mrt.sizeDelta = new Vector2(196f, 44f);
+            duskLabel = btnMood.GetComponentInChildren<TMP_Text>();
+
             // 子页 2：数据速览
             var s1 = CreateSubPage(page, "home", "home_metrics");
             AddSubDim(s1, 1f);
@@ -415,8 +458,8 @@ namespace BridgeViz
             var mods = new (string id, string title, string sub, string body)[]
             {
                 ("home", "总览", "3 个子页", "封面、数据速览、阅读路径"),
-                ("map", "数据地图", "3 个子页", "省域排行、数据总表、口径与地图"),
-                ("typology", "廊桥图鉴", "3 个子页", "桥型图鉴、年代演变、营造流程"),
+                ("map", "数据地图", "4 个子页", "省域排行、数据总表、口径与地图、3D 展厅"),
+                ("typology", "廊桥图鉴", "4 个子页", "桥型图鉴、年代演变、营造流程、3D 长廊"),
                 ("lab", "结构实验室", "3 个子页", "构件拆解、受力原理、操作指南"),
                 ("archive", "代表档案", "3 个子页", "单桥档案、双桥对比、样本核验"),
                 ("story", "数据故事", "3 个子页", "核心结论、保护行动、数据口径"),
@@ -451,10 +494,12 @@ namespace BridgeViz
         {
             var page = NewPage("map");
             AddPageDim(page);
-            PageHeader(page, "数据地图 · 全国分布", "全国 2,193 座廊桥分布在 15 个省区；福建、湖南、浙江三省占已知汇总的多数。");
+            var mapShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.90f), false);
+            TopLeft(mapShade.gameObject, 0f, 0f, 1200f, 124f);
+            PageHeader(page, "数据地图 · 全国分布", "全国 2,193 座廊桥分布在 15 个省区；从二维图表到三维数据展厅，换一种方式读全国分布。");
             AddSubTabs(page, "map",
-                new[] { "map_rank", "map_table", "map_notes" },
-                new[] { "省域排行", "数据总表", "口径与地图" });
+                new[] { "map_rank", "map_table", "map_notes", "map_hall" },
+                new[] { "省域排行", "数据总表", "口径与地图", "三维展厅" });
 
             // 子页 1：省域排行 + 柱阵
             var s0 = CreateSubPage(page, "map", "map_rank");
@@ -617,24 +662,103 @@ namespace BridgeViz
                 T(card.transform, "Body", checks[i].body, 16f, UiKit.Cream, 80f, 54f, 820f, 58f);
             }
             T(mapPanel.transform, "MNote", "当前实现：柱阵 + 排行 + 筛选 + 详情，不展示未经授权的行政区划底图。", 16f, UiKit.Gold, 30f, 730f, 920f, 34f, true);
+
+            // 子页 4：三维数据展厅
+            var s3 = CreateSubPage(page, "map", "map_hall");
+            var hp = UiKit.Panel(s3.transform, "HallRight", new Color(0.045f, 0.09f, 0.08f, 0.90f), true);
+            TopLeft(hp.gameObject, 1448f, 136f, 424f, 824f);
+            T(hp.transform, "Kicker", "3D DATA HALL · 三维数据展厅", 14f, UiKit.Gold, 26f, 22f, 370f, 24f, true);
+            hallProvinceTitle = T(hp.transform, "PTitle", "福建", 40f, UiKit.Cream, 26f, 56f, 370f, 54f, false, true);
+            var hallLine = UiKit.RawRect(hp.transform, "Line", new Color(0.85f, 0.70f, 0.35f, 0.35f));
+            TopLeft(hallLine.gameObject, 26f, 114f, 372f, 2f);
+            hallProvinceBody = T(hp.transform, "PBody", "", 16f, UiKit.Cream, 26f, 130f, 372f, 430f);
+            hallProvinceBody.lineSpacing = 8f;
+            var legend = UiKit.Panel(hp.transform, "Legend", new Color(0.09f, 0.18f, 0.15f, 0.92f), false);
+            TopLeft(legend.gameObject, 24f, 570f, 376f, 112f);
+            T(legend.transform, "LTitle", "数据柱与颜色", 14f, UiKit.Gold, 16f, 12f, 340f, 22f, true);
+            T(legend.transform, "LBody", "柱高 = 廊桥文物数量\n金色 福建 · 青绿 湖南 · 蓝灰 浙江 · 灰绿 其他 12 省区", 14f, UiKit.Cream, 16f, 40f, 344f, 58f);
+            var btnHallAuto = UiKit.Button(hp.transform, "HallAuto", "自动旋转：关", new Color(0.10f, 0.19f, 0.16f, 0.96f), UiKit.Cream, () => ToggleExhibitAuto(hallAutoLabel), 16f, true);
+            TopLeft(btnHallAuto.gameObject, 24f, 694f, 182f, 44f);
+            hallAutoLabel = btnHallAuto.GetComponentInChildren<TMP_Text>();
+            var btnHallReset = UiKit.Button(hp.transform, "HallReset", "重置视角", new Color(0.10f, 0.19f, 0.16f, 0.96f), UiKit.Cream, () => ResetDataHallView(), 16f, true);
+            TopLeft(btnHallReset.gameObject, 218f, 694f, 182f, 44f);
+            var btnHallBack = UiKit.Button(hp.transform, "HallBack", "查看二维柱阵  →", UiKit.Primary, UiKit.Cream, () => ShowSubpage("map", "map_rank"), 17f, true);
+            TopLeft(btnHallBack.gameObject, 24f, 748f, 376f, 46f);
+
+            var hint = UiKit.Panel(s3.transform, "HallHint", new Color(0.045f, 0.09f, 0.08f, 0.84f), false);
+            TopLeft(hint.gameObject, 48f, 812f, 430f, 150f);
+            T(hint.transform, "HTitle", "三维数据展厅 · 怎么读", 18f, UiKit.Gold, 22f, 14f, 360f, 26f, true);
+            T(hint.transform, "HBody", "· 柱高映射廊桥数量，颜色区分省域\n· 点击柱体，右侧查看省域详情\n· 右键拖动旋转 · 滚轮缩放\n· 时间轴墙展示 8 条演示样本的年代分布", 14f, UiKit.Cream, 22f, 48f, 386f, 96f);
+            RefreshHallProvinceUI();
+            RefreshExhibitHighlights();
         }
 
         private void SelectProvince(string province)
         {
-            if (mapDetailText == null) return;
-            if (province == "全部")
+            selectedProvinceName = province;
+            if (mapDetailText != null)
             {
-                mapDetailText.text = "<b>全国汇总</b>　2,193 座廊桥 · 15 个省区\n福建 547 座、湖南 516 座、浙江 296 座；修缮工程 177 项、投入 1.9 亿元。";
+                if (province == "全部")
+                {
+                    mapDetailText.text = "<b>全国汇总</b>　2,193 座廊桥 · 15 个省区\n福建 547 座、湖南 516 座、浙江 296 座；修缮工程 177 项、投入 1.9 亿元。";
+                }
+                else if (province == "其他 12 省区")
+                {
+                    mapDetailText.text = "<b>其他 12 省区</b>　合计 834 座\n公开报道未单列其余省区具体数量，系统不做推测，正式版将以官方全量名录补全。";
+                }
+                else
+                {
+                    var list = BridgeRepository.ByProvince(province);
+                    string names = list.Count > 0 ? string.Join("、", list.Select(b => b.name)) : "样本库暂无该省记录";
+                    mapDetailText.text = "<b>" + province + "</b>　" + (province == "福建" ? "547" : province == "湖南" ? "516" : "296") + " 座（全国汇总）\n演示样本：" + names + "。点击“代表档案”可查看详情。";
+                }
+            }
+            RefreshHallProvinceUI();
+            RefreshExhibitHighlights();
+        }
+
+        private void RefreshHallProvinceUI()
+        {
+            if (hallProvinceTitle == null || hallProvinceBody == null) return;
+            string p = string.IsNullOrEmpty(selectedProvinceName) ? "福建" : selectedProvinceName;
+            string gold = "#" + ColorUtility.ToHtmlStringRGB(UiKit.Gold);
+            if (p == "全部")
+            {
+                hallProvinceTitle.text = "全国汇总";
+                hallProvinceBody.text = "<size=40><color=" + gold + "><b>2,193</b></color> <size=60%>座</size></size>\n" +
+                    "<size=86%>15 个省区 · 修缮工程 177 项</size>\n\n" +
+                    "<color=" + gold + "><b>展厅读法</b></color>\n" +
+                    "柱高代表廊桥文物数量；福建、湖南、浙江单列，其他 12 省区合并为 834 座。\n\n" +
+                    "点击任意一根数据柱，查看对应省区的汇总与演示样本。";
                 return;
             }
-            if (province == "其他 12 省区")
+            if (p == "其他 12 省区")
             {
-                mapDetailText.text = "<b>其他 12 省区</b>　合计 834 座\n公开报道未单列其余省区具体数量，系统不做推测，正式版将以官方全量名录补全。";
+                hallProvinceTitle.text = "其他 12 省区";
+                hallProvinceBody.text = "<size=40><color=" + gold + "><b>834</b></color> <size=60%>座</size></size>\n" +
+                    "<size=86%>占全国汇总 38.0%</size>\n\n" +
+                    "<color=" + gold + "><b>统计口径</b></color>\n" +
+                    "公开报道未单列其余省区数量，因此合并显示，系统不推算单省数值。\n\n" +
+                    "<color=" + gold + "><b>演示样本</b></color>\n" +
+                    "程阳永济桥（广西）、地坪风雨桥（贵州）共 2 条。\n\n" +
+                    "正式版将用官方全量名录补全省域与单桥记录。";
                 return;
             }
-            var list = BridgeRepository.ByProvince(province);
-            string names = list.Count > 0 ? string.Join("、", list.Select(b => b.name)) : "样本库暂无该省记录";
-            mapDetailText.text = "<b>" + province + "</b>　" + (province == "福建" ? "547" : province == "湖南" ? "516" : "296") + " 座（全国汇总）\n演示样本：" + names + "。点击“代表档案”可查看详情。";
+            int count = p == "福建" ? 547 : (p == "湖南" ? 516 : (p == "浙江" ? 296 : 0));
+            float pct = count / (float)BridgeRepository.TotalBridges * 100f;
+            var samples = BridgeRepository.ByProvince(p);
+            string sampleNames = samples.Count > 0
+                ? string.Join("、", samples.Select(b => b.name)) + "（共 " + samples.Count + " 条）"
+                : "当前演示样本暂无该省单桥记录，正式版将优先补充。";
+            hallProvinceTitle.text = p;
+            hallProvinceBody.text = "<size=40><color=" + gold + "><b>" + count.ToString("N0") + "</b></color> <size=60%>座</size></size>\n" +
+                "<size=86%>占全国汇总 " + pct.ToString("0.0") + "%</size>\n\n" +
+                "<color=" + gold + "><b>演示样本</b></color>\n" + sampleNames + "\n\n" +
+                (p == "福建"
+                    ? "福建是闽浙木拱廊桥的核心分布区之一，宁德屏南、寿宁等地保存了多座国保木拱廊桥。"
+                    : p == "湖南"
+                        ? "湖南是公开汇总中廊桥数量第二大省；当前演示样本尚未覆盖湖南单体廊桥，正式版将优先补充。"
+                        : "浙江南部泰顺、庆元等地保存了北涧桥、溪东桥、如龙桥、三条桥等木拱廊桥实例。");
         }
 
         // ---------------------------------------------------------------- 廊桥图鉴（3 个子页面）
@@ -643,10 +767,12 @@ namespace BridgeViz
         {
             var page = NewPage("typology");
             AddPageDim(page);
-            PageHeader(page, "廊桥图鉴 · 知识可视化", "从桥型、年代到营造工序，把“桥上有屋”的知识拆成可读的卡片与时间线。");
+            var typShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.90f), false);
+            TopLeft(typShade.gameObject, 0f, 0f, 1200f, 124f);
+            PageHeader(page, "廊桥图鉴 · 知识可视化", "从桥型、年代到营造工序；再走进三维图鉴长廊，在四个展台之间比较四类廊桥的形制差异。");
             AddSubTabs(page, "typology",
-                new[] { "typo_types", "typo_era", "typo_craft" },
-                new[] { "桥型图鉴", "年代演变", "营造流程" });
+                new[] { "typo_types", "typo_era", "typo_craft", "typo_hall" },
+                new[] { "桥型图鉴", "年代演变", "营造流程", "三维长廊" });
 
             // 子页 1：桥型图鉴
             var s0 = CreateSubPage(page, "typology", "typo_types");
@@ -777,6 +903,33 @@ namespace BridgeViz
             TopLeft(btnLab2.gameObject, 30f, 278f, 260f, 54f);
             var btnWork = UiKit.Button(link.transform, "BtnGoWorkshop", "去营造工坊挑战  →", UiKit.Wood, UiKit.Cream, () => ShowPage("workshop"), 19f, true);
             TopLeft(btnWork.gameObject, 306f, 278f, 280f, 54f);
+
+            // 子页 4：三维图鉴长廊
+            var s3 = CreateSubPage(page, "typology", "typo_hall");
+            var tp = UiKit.Panel(s3.transform, "GalleryRight", new Color(0.045f, 0.09f, 0.08f, 0.90f), true);
+            TopLeft(tp.gameObject, 1448f, 136f, 424f, 824f);
+            T(tp.transform, "Kicker", "3D GALLERY · 三维图鉴长廊", 14f, UiKit.Gold, 26f, 22f, 370f, 24f, true);
+            hallTypoTag = T(tp.transform, "TTag", "闽浙山区代表", 15f, UiKit.Gold, 26f, 54f, 370f, 24f, true);
+            hallTypoTitle = T(tp.transform, "TTitle", "木拱廊桥", 38f, UiKit.Cream, 26f, 82f, 370f, 54f, false, true);
+            var tline = UiKit.RawRect(tp.transform, "Line", new Color(0.85f, 0.70f, 0.35f, 0.35f));
+            TopLeft(tline.gameObject, 26f, 146f, 372f, 2f);
+            hallTypoBody = T(tp.transform, "TBody", "", 17f, UiKit.Cream, 26f, 162f, 370f, 170f);
+            hallTypoBody.lineSpacing = 8f;
+            hallTypoMeta = T(tp.transform, "TMeta", "", 16f, UiKit.Cream, 26f, 348f, 370f, 280f);
+            hallTypoMeta.lineSpacing = 8f;
+            var btnGalAuto = UiKit.Button(tp.transform, "GalleryAuto", "自动旋转：关", new Color(0.10f, 0.19f, 0.16f, 0.96f), UiKit.Cream, () => ToggleExhibitAuto(galleryAutoLabel), 16f, true);
+            TopLeft(btnGalAuto.gameObject, 24f, 694f, 182f, 44f);
+            galleryAutoLabel = btnGalAuto.GetComponentInChildren<TMP_Text>();
+            var btnGalReset = UiKit.Button(tp.transform, "GalleryReset", "重置视角", new Color(0.10f, 0.19f, 0.16f, 0.96f), UiKit.Cream, () => ResetGalleryView(), 16f, true);
+            TopLeft(btnGalReset.gameObject, 218f, 694f, 182f, 44f);
+            var btnGalBack = UiKit.Button(tp.transform, "GalleryBack", "返回桥型图鉴  →", UiKit.Primary, UiKit.Cream, () => ShowSubpage("typology", "typo_types"), 17f, true);
+            TopLeft(btnGalBack.gameObject, 24f, 748f, 376f, 46f);
+
+            var ghint = UiKit.Panel(s3.transform, "GalleryHint", new Color(0.045f, 0.09f, 0.08f, 0.84f), false);
+            TopLeft(ghint.gameObject, 48f, 812f, 430f, 150f);
+            T(ghint.transform, "HTitle", "三维图鉴长廊 · 怎么读", 18f, UiKit.Gold, 22f, 14f, 360f, 26f, true);
+            T(ghint.transform, "HBody", "· 四个展台对应四类廊桥：木拱、风雨、石拱、平廊\n· 点击展台或模型，右侧查看形制与分布\n· 右键拖动旋转 · 滚轮缩放\n· 想读结构细节，可继续进入结构实验室", 14f, UiKit.Cream, 22f, 48f, 386f, 96f);
+            SelectTypologyType(selectedTypologyIndex);
         }
 
         private void SelectTypologyType(int index)
@@ -793,6 +946,21 @@ namespace BridgeViz
                 if (typologyCards[i] != null)
                     typologyCards[i].color = i == index ? new Color(0.12f, 0.27f, 0.23f, 0.98f) : new Color(0.055f, 0.11f, 0.093f, 0.94f);
             }
+            RefreshHallTypoUI();
+            RefreshExhibitHighlights();
+        }
+
+        private void RefreshHallTypoUI()
+        {
+            if (hallTypoTitle == null) return;
+            if (selectedTypologyIndex < 0 || selectedTypologyIndex >= TypologyData.Length) selectedTypologyIndex = 0;
+            var d = TypologyData[selectedTypologyIndex];
+            string gold = "#" + ColorUtility.ToHtmlStringRGB(UiKit.Gold);
+            if (hallTypoTag != null) hallTypoTag.text = d.tag;
+            if (hallTypoTitle != null) hallTypoTitle.text = d.title;
+            if (hallTypoBody != null) hallTypoBody.text = d.desc;
+            if (hallTypoMeta != null)
+                hallTypoMeta.text = "<color=" + gold + "><b>" + d.rep + "</b></color>\n\n" + d.core + "\n\n" + d.dist;
         }
 
         // ---------------------------------------------------------------- 结构实验室（3 个子页面）
@@ -1432,9 +1600,7 @@ namespace BridgeViz
             }
 
             if (subPages.ContainsKey(id) && subTabDefault.ContainsKey(id)) ShowSubpage(id, subTabDefault[id]);
-
-            if (id == "lab" || id == "workshop") SetMode(id);
-            else SetMode("landscape");
+            else ApplyModeForView();
 
             if (id == "lab")
             {
@@ -1448,7 +1614,7 @@ namespace BridgeViz
             }
             else if (id == "map")
             {
-                SelectProvince("福建");
+                SelectProvince(selectedProvinceName);
             }
             else if (id == "archive")
             {
@@ -1460,6 +1626,57 @@ namespace BridgeViz
             }
         }
 
+        private void ApplyModeForView()
+        {
+            if (currentPage == "lab") { SetMode("lab"); return; }
+            if (currentPage == "workshop") { SetMode("workshop"); return; }
+            string sub;
+            activeSubpage.TryGetValue(currentPage, out sub);
+            if (currentPage == "map" && sub == "map_hall") { SetMode("datahall"); return; }
+            if (currentPage == "typology" && sub == "typo_hall") { SetMode("gallery"); return; }
+            SetMode("landscape");
+        }
+
+        private void ApplyLandscapeMood()
+        {
+            if (world == null) return;
+            if (duskMode)
+            {
+                RenderSettings.ambientLight = new Color(0.34f, 0.25f, 0.20f);
+                RenderSettings.fog = true;
+                RenderSettings.fogColor = new Color(0.24f, 0.145f, 0.115f);
+                RenderSettings.fogDensity = 0.014f;
+                world.cam.backgroundColor = UiKit.Hex("#1B120E");
+                world.keyLight.color = new Color(1f, 0.62f, 0.42f);
+                world.keyLight.intensity = 1.18f;
+                world.keyLight.transform.rotation = Quaternion.Euler(14f, -58f, 0f);
+            }
+            else
+            {
+                RenderSettings.ambientLight = new Color(0.28f, 0.36f, 0.34f);
+                RenderSettings.fog = true;
+                RenderSettings.fogColor = new Color(0.10f, 0.20f, 0.18f);
+                RenderSettings.fogDensity = 0.012f;
+                world.cam.backgroundColor = UiKit.Hex("#0C1B18");
+                world.keyLight.color = new Color(1f, 0.88f, 0.72f);
+                world.keyLight.intensity = 1.35f;
+                world.keyLight.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            }
+            if (world.keyLight != null)
+            {
+                Shader.SetGlobalVector("_BridgeSunDir", -world.keyLight.transform.forward);
+                Shader.SetGlobalColor("_BridgeSunColor", world.keyLight.color * world.keyLight.intensity);
+                Shader.SetGlobalColor("_BridgeAmbient", RenderSettings.ambientLight);
+            }
+        }
+
+        private void ToggleLandscapeMood()
+        {
+            duskMode = !duskMode;
+            ApplyLandscapeMood();
+            if (duskLabel != null) duskLabel.text = duskMode ? "切换日景" : "切换暮色";
+        }
+
         private void SetMode(string mode)
         {
             bool changed = currentMode != mode;
@@ -1469,21 +1686,18 @@ namespace BridgeViz
             world.landscapeRoot.SetActive(mode == "landscape");
             world.labRoot.SetActive(mode == "lab");
             world.workshopRoot.SetActive(mode == "workshop");
+            if (world.dataHallRoot != null) world.dataHallRoot.SetActive(mode == "datahall");
+            if (world.galleryRoot != null) world.galleryRoot.SetActive(mode == "gallery");
 
             if (mode == "landscape")
             {
-                RenderSettings.ambientLight = new Color(0.28f, 0.36f, 0.34f);
-                RenderSettings.fog = true;
-                RenderSettings.fogColor = new Color(0.10f, 0.20f, 0.18f);
-                RenderSettings.fogDensity = 0.012f;
-                world.cam.backgroundColor = UiKit.Hex("#0C1B18");
-                world.keyLight.color = new Color(1f, 0.88f, 0.72f);
-                world.keyLight.intensity = 1.35f;
+                ApplyLandscapeMood();
                 if (currentPage == "home")
                     world.orbit.SetView(new Vector3(-4.2f, 2.2f, 0f), 20f, 24f, 10f, true);
                 else
                     world.orbit.SetView(new Vector3(-1.2f, 2.4f, 0f), 19f, 22f, 10f, true);
                 ClearHighlight();
+                ClearExhibitHighlights();
             }
             else if (mode == "lab")
             {
@@ -1492,7 +1706,9 @@ namespace BridgeViz
                 world.cam.backgroundColor = UiKit.Hex("#081310");
                 world.keyLight.color = new Color(0.82f, 0.90f, 0.90f);
                 world.keyLight.intensity = 0.72f;
+                world.keyLight.transform.rotation = Quaternion.Euler(32f, -28f, 0f);
                 world.orbit.SetView(new Vector3(0f, 2.6f, 0f), 22.5f, 18f, 9f, false);
+                ClearExhibitHighlights();
                 RefreshLabHighlight();
             }
             else if (mode == "workshop")
@@ -1502,8 +1718,36 @@ namespace BridgeViz
                 world.cam.backgroundColor = UiKit.Hex("#110D09");
                 world.keyLight.color = new Color(1f, 0.82f, 0.62f);
                 world.keyLight.intensity = 0.95f;
+                world.keyLight.transform.rotation = Quaternion.Euler(34f, -30f, 0f);
                 world.orbit.SetView(new Vector3(-1.1f, 1.15f, 0f), 16.8f, 16f, 12f, false);
                 ClearHighlight();
+                ClearExhibitHighlights();
+            }
+            else if (mode == "datahall")
+            {
+                RenderSettings.ambientLight = new Color(0.22f, 0.27f, 0.26f);
+                RenderSettings.fog = false;
+                world.cam.backgroundColor = UiKit.Hex("#071310");
+                world.keyLight.color = new Color(0.80f, 0.88f, 0.86f);
+                world.keyLight.intensity = 0.88f;
+                world.keyLight.transform.rotation = Quaternion.Euler(32f, -28f, 0f);
+                world.orbit.SetView(new Vector3(1.8f, 3.0f, 0f), 21.5f, 0f, 12f, false);
+                if (hallAutoLabel != null) hallAutoLabel.text = "自动旋转：关";
+                ClearHighlight();
+                RefreshExhibitHighlights();
+            }
+            else if (mode == "gallery")
+            {
+                RenderSettings.ambientLight = new Color(0.24f, 0.24f, 0.21f);
+                RenderSettings.fog = false;
+                world.cam.backgroundColor = UiKit.Hex("#0A0F0D");
+                world.keyLight.color = new Color(1f, 0.86f, 0.68f);
+                world.keyLight.intensity = 0.78f;
+                world.keyLight.transform.rotation = Quaternion.Euler(30f, -24f, 0f);
+                world.orbit.SetView(new Vector3(1.55f, 1.7f, 0f), 20.0f, 0f, 10f, false);
+                if (galleryAutoLabel != null) galleryAutoLabel.text = "自动旋转：关";
+                ClearHighlight();
+                RefreshExhibitHighlights();
             }
             if (changed) world.orbit.Snap();
             if (world.keyLight != null)
@@ -1616,6 +1860,89 @@ namespace BridgeViz
             }
         }
 
+        private void RefreshExhibitHighlights()
+        {
+            foreach (var h in dataHallHotspots)
+            {
+                if (h == null) continue;
+                bool selected = h.id == selectedProvinceName;
+                h.ApplyState(selected, h == hoveredHotspot);
+            }
+            foreach (var h in galleryHotspots)
+            {
+                if (h == null) continue;
+                bool selected = h.index == selectedTypologyIndex;
+                h.ApplyState(selected, h == hoveredHotspot);
+            }
+        }
+
+        private void ClearExhibitHighlights()
+        {
+            hoveredHotspot = null;
+            foreach (var h in dataHallHotspots) if (h != null) h.ApplyState(false, false);
+            foreach (var h in galleryHotspots) if (h != null) h.ApplyState(false, false);
+        }
+
+        private void ToggleExhibitAuto(TMP_Text label)
+        {
+            if (world == null || world.orbit == null) return;
+            bool next = !world.orbit.autoRotate;
+            world.orbit.SetAuto(next);
+            if (label != null) label.text = next ? "自动旋转：开" : "自动旋转：关";
+        }
+
+        private void ResetDataHallView()
+        {
+            if (world == null || world.orbit == null) return;
+            world.orbit.SetView(new Vector3(1.8f, 3.0f, 0f), 21.5f, 0f, 12f, false);
+            world.orbit.Snap();
+            if (hallAutoLabel != null) hallAutoLabel.text = "自动旋转：关";
+            hoveredHotspot = null;
+            RefreshExhibitHighlights();
+        }
+
+        private void ResetGalleryView()
+        {
+            if (world == null || world.orbit == null) return;
+            world.orbit.SetView(new Vector3(1.55f, 1.7f, 0f), 20.0f, 0f, 10f, false);
+            world.orbit.Snap();
+            if (galleryAutoLabel != null) galleryAutoLabel.text = "自动旋转：关";
+            hoveredHotspot = null;
+            RefreshExhibitHighlights();
+        }
+
+        private void UpdateExhibitPointer()
+        {
+            if (world == null || world.cam == null) return;
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (overUI)
+            {
+                if (hoveredHotspot != null)
+                {
+                    hoveredHotspot = null;
+                    RefreshExhibitHighlights();
+                }
+                return;
+            }
+            ExhibitHotspot hitHot = null;
+            Ray ray = world.cam.ScreenPointToRay(Input.mousePosition);
+            RaycastHit hit;
+            if (Physics.Raycast(ray, out hit, 150f))
+            {
+                hitHot = hit.collider.GetComponentInParent<ExhibitHotspot>();
+            }
+            if (hitHot != hoveredHotspot)
+            {
+                hoveredHotspot = hitHot;
+                RefreshExhibitHighlights();
+            }
+            if (hitHot != null && Input.GetMouseButtonDown(0))
+            {
+                if (hitHot.kind == "province") SelectProvince(hitHot.id);
+                else if (hitHot.kind == "typology") SelectTypologyType(hitHot.index);
+            }
+        }
+
         // ---------------------------------------------------------------- Workshop
 
         private void StartWorkshopChallenge()
@@ -1720,6 +2047,11 @@ namespace BridgeViz
         {
             if (world == null) return;
             UpdateWorkshopTimer();
+            if (currentMode == "datahall" || currentMode == "gallery")
+            {
+                UpdateExhibitPointer();
+                return;
+            }
             if (currentMode != "lab" || world.labBridge == null) return;
 
             bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
