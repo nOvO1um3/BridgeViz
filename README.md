@@ -4,7 +4,7 @@
 
 > 数据可视化 × 信息可视化 × 三维交互：把全国廊桥宏观数据、桥型与营造知识、木拱结构拆解和营造工序放进同一个可探索的 Unity 应用。
 
-## 当前完成度（原型 v0.4 · 五场景）
+## 当前完成度（原型 v0.5 · 五场景 + Blender 场景道具套件）
 
 - **七个模块**：总览 / 数据地图 / 廊桥图鉴 / 结构实验室 / 代表档案 / 数据故事 / 营造工坊，顶部导航与“退出”按钮常驻；总览、结构实验室、代表档案、数据故事、营造工坊各 3 个子页，**数据地图、廊桥图鉴升级为 4 个子页**。
 - **五套可切换三维场景**：山水廊桥主场景（总览首页）、结构拆解实验室、营造工坊、**三维数据展厅**（数据地图第 4 子页）、**三维图鉴长廊**（廊桥图鉴第 4 子页）。总览首页右下角新增“切换暮色 / 切换日景”按钮。
@@ -17,6 +17,7 @@
 - **营造工坊（3 子页）**：搭建挑战（按真实工序：下拱 → 上拱 → 横梁 → 桥面 → 立柱 → 屋顶；带计时、错误计数、完成反馈；场景增补木料架、工具板、两盏吊灯与墙面板）、工序手册、挑战记录。
 - **高精度廊桥模型**：由 Sculta-Pipe 生成并经 `LangqiaoModelImporter` 按“部件 × 材质”合并为 **8 个部件根节点 + 68 个材质组**（107,984 三角面，66 种 PBR 配色），同时驱动结构实验室、营造工坊与三维图鉴长廊的木拱展台；景观模式隐藏展示底座，将桥台嵌入两岸。
 - **字体与视觉**：思源宋体 + Noto Sans SC，深青绿 / 木色 / 暖金配色；运行时 UI 与 3D 场景均由脚本生成。
+- **场景美术强化（Blender 道具套件）**：用 Blender Python 程序化建模 11 件低面数国风道具并合并为单一 FBX（`Assets/Resources/Models/SceneProps.fbx`，保留多材质槽）：六角宫灯（发光灯身 + 红流苏）、石灯、层叠松树、竹丛、香蒲/芦苇、乌篷船、匾额框、木格栅屏（金色回纹框）、柱础、带斗拱柱头的大殿立柱、圆木堆。山水首页加入乌篷船、岸边香蒲、石灯暖光、松树与竹丛；结构实验室加入宫灯与后墙格栅；营造工坊加入宫灯、圆木堆与木格栅；三维数据展厅与图鉴长廊加入立柱、梁架、木格栅墙与成对/成组宫灯，让五个场景从“数据展台”变成完整的国风展厅空间。生成脚本与可编辑工程见 `C:\Users\iieao\Desktop\毕设\sculta_bridge\scene_props_gen.py` / `scene_props.blend`。
 
 ## 运行
 
@@ -45,6 +46,7 @@
 | `Assets/Scripts/Interaction/*.cs` | 构件点击、爆炸拆解、相机轨道旋转与缩放、展项点击高亮（`ExhibitHotspot`）、展签朝向相机与浮动（`Billboard`） |
 | `Assets/Models/Langqiao/langqiao.fbx` | Blender 导出的高精度廊桥 FBX 源模型（8 个部件根节点，2446 个原始构件） |
 | `Assets/Models/Langqiao/Generated/` | 合并后的 68 个“部件 × 材质”网格资产 |
+| `Assets/Resources/Models/SceneProps.fbx` | Blender 程序化生成的 11 件场景道具套件（宫灯、石灯、松树、竹丛、香蒲、乌篷船、匾额、木格栅、柱础、大殿立柱、圆木堆），由 `SceneFactory.SpawnProp` 按名称实例化并按材质名重映射 |
 | `Assets/Resources/Models/LangqiaoHighDetail.prefab` | 运行时加载的合并高精度廊桥 Prefab（8 个部件 + 68 个 MeshRenderer/MeshCollider） |
 | `Assets/Resources/Materials/Langqiao/` | 66 个 URP/Lit PBR 材质 + 1 个兜底材质，由 `LangqiaoPalette.cs` 自动生成 |
 | `Assets/Editor/BridgeProjectSetup.cs` | 编辑器批处理：初始化资产、生成场景、构建 Windows 版本 |
@@ -77,6 +79,16 @@ Copy-Item "C:\Users\iieao\Desktop\毕设\sculta_bridge\langqiao.fbx" "D:\BridgeV
 ```
 
 > 说明：`LangqiaoModelImporter` 会在 `Assets/Models/Langqiao/Generated/` 生成 68 个合并网格，并覆盖 `Assets/Resources/Materials/Langqiao/` 下的 66 个材质与 `LangqiaoHighDetail.prefab`。若暂时不导入模型，`SceneFactory` 会自动回退到原有程序化占位廊桥，程序仍可运行。
+
+## 场景道具套件重新生成
+
+`scene_props_gen.py` 可在 Blender 无界面模式一键重建全部 11 件道具，并导出 FBX 到 `Assets/Resources/Models/SceneProps.fbx`、保存可编辑工程 `scene_props.blend`：
+
+```powershell
+& "D:\blender\blender.exe" -b -P "C:\Users\iieao\Desktop\毕设\sculta_bridge\scene_props_gen.py"
+```
+
+> 说明：脚本按道具名（`Lantern` / `StoneLantern` / `PineTree` / `BambooClump` / `ReedClump` / `Boat` / `Plaque` / `LatticePanel` / `ColumnBase` / `HallColumn` / `LogPile`）生成独立根对象后再合并为一个多材质网格。Unity 导入后子对象自带 −90° 左右的 X 轴校正，`SceneFactory.SpawnProp` 用外层 holder 承担摆放位置/旋转/缩放，因此切勿覆盖模板子对象的 `localRotation`，否则道具会横躺。
 
 ## 数据口径与待办
 

@@ -494,7 +494,7 @@ namespace BridgeViz
         {
             var page = NewPage("map");
             AddPageDim(page);
-            var mapShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.90f), false);
+            var mapShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.97f), false);
             TopLeft(mapShade.gameObject, 0f, 0f, 1200f, 124f);
             PageHeader(page, "数据地图 · 全国分布", "全国 2,193 座廊桥分布在 15 个省区；从二维图表到三维数据展厅，换一种方式读全国分布。");
             AddSubTabs(page, "map",
@@ -767,7 +767,7 @@ namespace BridgeViz
         {
             var page = NewPage("typology");
             AddPageDim(page);
-            var typShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.90f), false);
+            var typShade = UiKit.RawRect(page.transform, "HeaderShade", new Color(0.02f, 0.045f, 0.04f, 0.97f), false);
             TopLeft(typShade.gameObject, 0f, 0f, 1200f, 124f);
             PageHeader(page, "廊桥图鉴 · 知识可视化", "从桥型、年代到营造工序；再走进三维图鉴长廊，在四个展台之间比较四类廊桥的形制差异。");
             AddSubTabs(page, "typology",

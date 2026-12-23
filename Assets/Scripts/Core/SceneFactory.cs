@@ -33,10 +33,15 @@ namespace BridgeViz
     {
         private static Material woodMat, woodDarkMat, woodLightMat, stoneMat, stoneLightMat, roofMat, goldMat, ringMat, waterMat, waterLightMat, bankMat, hillMat, floorMat, pedestalMat, backdropMat, benchMat;
         private static Material foliageMat, foliageDarkMat, wallMat, lightStripMat, provGoldMat, provTealMat, provBlueMat, provMutedMat, metalMat;
+        private static Material propGlowMat, coralMat, bambooMat, reedMat;
 
         private const string HighDetailPrefabPath = "Models/LangqiaoHighDetail";
         private static GameObject highDetailPrefab;
         private static bool highDetailChecked;
+        private const string ScenePropsPath = "Models/SceneProps";
+        private static GameObject scenePropsPrefab;
+        private static bool scenePropsChecked;
+        private static readonly Dictionary<string, Transform> propTemplates = new Dictionary<string, Transform>();
 
         private struct DetailPartDef
         {
@@ -140,6 +145,10 @@ namespace BridgeViz
             provBlueMat = MakeLit("M_DataBlue", UiKit.Hex("#3F7890"), 0.44f, 0.12f);
             provMutedMat = MakeLit("M_DataMuted", UiKit.Hex("#5E746C"), 0.36f, 0.05f);
             metalMat = MakeLit("M_Metal", UiKit.Hex("#9AA3A0"), 0.68f, 0.55f);
+            propGlowMat = MakeLit("M_LanternGlow", UiKit.Hex("#FFD9A0"), 0.38f, 0f, UiKit.Hex("#FF9E4D") * 1.15f);
+            coralMat = MakeLit("M_Coral", UiKit.Hex("#9E3A2E"), 0.30f);
+            bambooMat = MakeLit("M_Bamboo", UiKit.Hex("#4C7A4F"), 0.20f);
+            reedMat = MakeLit("M_Reed", UiKit.Hex("#A08C58"), 0.16f);
         }
 
         private static Material MakeLit(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
@@ -225,6 +234,24 @@ namespace BridgeViz
             AddTree(root.transform, new Vector3(12.1f, 0.75f, 9.6f), 3.0f, 1.5f, foliageDarkMat);
             AddTree(root.transform, new Vector3(11.9f, 0.75f, -4.2f), 3.2f, 1.65f, foliageDarkMat);
             AddTree(root.transform, new Vector3(9.2f, 0.75f, 12.2f), 2.6f, 1.35f, foliageMat);
+            // —— Blender 道具套件：乌篷船、芦苇、石灯、松树与竹丛，让山水场景更完整 ——
+            SpawnProp(root.transform, "Boat", new Vector3(2.7f, -0.035f, -5.2f), Quaternion.Euler(0f, 72f, 0f), 0.95f);
+            SpawnProp(root.transform, "ReedClump", new Vector3(5.55f, -0.04f, -6.7f), Quaternion.Euler(0f, 24f, 0f), 0.98f);
+            SpawnProp(root.transform, "ReedClump", new Vector3(5.95f, -0.04f, -4.1f), Quaternion.Euler(0f, 130f, 0f), 0.82f);
+            SpawnProp(root.transform, "ReedClump", new Vector3(6.05f, -0.04f, -1.9f), Quaternion.Euler(0f, 210f, 0f), 0.90f);
+            SpawnProp(root.transform, "ReedClump", new Vector3(-5.85f, -0.04f, -5.6f), Quaternion.Euler(0f, 70f, 0f), 0.90f);
+            SpawnProp(root.transform, "ReedClump", new Vector3(-5.95f, -0.04f, -2.6f), Quaternion.Euler(0f, 160f, 0f), 0.82f);
+            SpawnProp(root.transform, "StoneLantern", new Vector3(7.95f, 0.75f, -3.9f), Quaternion.Euler(0f, 12f, 0f), 1.0f);
+            SpawnProp(root.transform, "StoneLantern", new Vector3(-7.95f, 0.75f, -3.9f), Quaternion.Euler(0f, -10f, 0f), 1.0f);
+            AddPointLight(root.transform, "石灯暖光_R", new Vector3(7.95f, 1.85f, -3.9f), new Color(1f, 0.72f, 0.42f), 2.4f, 6.5f);
+            AddPointLight(root.transform, "石灯暖光_L", new Vector3(-7.95f, 1.85f, -3.9f), new Color(1f, 0.72f, 0.42f), 2.0f, 6.5f);
+            SpawnProp(root.transform, "PineTree", new Vector3(-14.6f, 0.75f, 4.0f), Quaternion.Euler(0f, 25f, 0f), 1.15f);
+            SpawnProp(root.transform, "PineTree", new Vector3(-13.4f, 0.75f, 10.2f), Quaternion.Euler(0f, 110f, 0f), 1.0f);
+            SpawnProp(root.transform, "PineTree", new Vector3(13.9f, 0.75f, 3.4f), Quaternion.Euler(0f, 65f, 0f), 1.2f);
+            SpawnProp(root.transform, "PineTree", new Vector3(15.2f, 0.75f, 9.4f), Quaternion.Euler(0f, 150f, 0f), 1.05f);
+            SpawnProp(root.transform, "BambooClump", new Vector3(8.8f, 0.75f, 3.4f), Quaternion.Euler(0f, 35f, 0f), 1.0f);
+            SpawnProp(root.transform, "BambooClump", new Vector3(-8.9f, 0.75f, 2.2f), Quaternion.Euler(0f, 140f, 0f), 1.05f);
+            SpawnProp(root.transform, "BambooClump", new Vector3(12.4f, 0.75f, -1.2f), Quaternion.Euler(0f, 210f, 0f), 0.95f);
             // Bridge（景观模式隐藏展示底座，让桥台自然落在两岸之间）
             BuildBridge(root.transform, new Vector3(0f, -0.03f, 0f), 1f, 0.42f, true);
             return root;
@@ -256,6 +283,15 @@ namespace BridgeViz
             CreatePrimitive(root.transform, PrimitiveType.Cube, "灯带_R", new Vector3(11.5f, 5.6f, 10.7f), Quaternion.identity, new Vector3(0.10f, 8.6f, 0.08f), lightStripMat, false);
             MakeTextCanvas(root.transform, "LabWallTitle", new Vector3(0f, 8.9f, 10.72f), new Vector2(900f, 110f), 0.0065f, null,
                 "STRUCTURE LAB  ·  三节苗与五节苗的互承体系", 28f, UiKit.Gold, false, TextAlignmentOptions.Center, true);
+            // 展墙木格栅 + 两侧悬吊宫灯，补足实验室的空间陈设
+            SpawnProp(root.transform, "LatticePanel", new Vector3(-10.5f, 1.35f, 10.72f), Quaternion.identity, 1.25f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(10.5f, 1.35f, 10.72f), Quaternion.identity, 1.25f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(root.transform, PrimitiveType.Cylinder, "宫灯吊线_" + side, new Vector3(side * 6.6f, 10.2f, 6.2f), Quaternion.identity, new Vector3(0.025f, 1.55f, 0.025f), woodDarkMat, false);
+                SpawnProp(root.transform, "Lantern", new Vector3(side * 6.6f, 8.75f, 6.2f), Quaternion.identity, 1.22f);
+                AddPointLight(root.transform, "宫灯暖光_" + side, new Vector3(side * 6.6f, 7.6f, 6.2f), new Color(1f, 0.70f, 0.40f), 2.6f, 7.5f);
+            }
 
             var fill1 = new GameObject("LabLightWarm");
             fill1.transform.SetParent(root.transform, false);
@@ -305,6 +341,12 @@ namespace BridgeViz
             }
             MakeTextCanvas(root.transform, "WorkshopBoard", new Vector3(7.8f, 6.7f, 8.78f), new Vector2(520f, 150f), 0.0062f, new Color(0.05f, 0.10f, 0.08f, 0.92f),
                 "<color=#D8B25A><b>廊桥营造</b></color>\n<size=80%>选木 · 编拱 · 架桥 · 铺面 · 建廊</size>", 28f, UiKit.Cream, false, TextAlignmentOptions.Center, false);
+
+            // 宫灯与木料堆：把吊灯换成六角宫灯，角落补一堆待用圆木
+            SpawnProp(root.transform, "Lantern", new Vector3(-6.4f, 5.42f, 2.6f), Quaternion.identity, 1.02f);
+            SpawnProp(root.transform, "Lantern", new Vector3(6.4f, 5.42f, 2.6f), Quaternion.identity, 1.02f);
+            SpawnProp(root.transform, "LogPile", new Vector3(-6.3f, 0.0f, 6.5f), Quaternion.Euler(0f, 14f, 0f), 1.0f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(3.4f, 3.15f, 8.68f), Quaternion.identity, 1.02f);
 
             var fill = new GameObject("WorkshopLight");
             fill.transform.SetParent(root.transform, false);
@@ -386,6 +428,25 @@ namespace BridgeViz
             AddPointLight(root.transform, "展厅暖光", new Vector3(-5.4f, 5.4f, -3f), new Color(1f, 0.80f, 0.55f), 7f, 23f);
             AddPointLight(root.transform, "展厅冷光", new Vector3(5.4f, 5.4f, -3f), new Color(0.60f, 0.86f, 0.90f), 6f, 23f);
             AddPointLight(root.transform, "时间轴补光", new Vector3(0f, 6.2f, 4.4f), new Color(1f, 0.84f, 0.62f), 5.5f, 20f);
+
+            // 展厅建筑框架：梁架、立柱、木格栅墙与悬吊宫灯，让“三维展厅”真正成厅
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "顶梁_前", new Vector3(0f, 9.06f, 2.0f), Quaternion.identity, new Vector3(21f, 0.34f, 0.46f), woodDarkMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "顶梁_后", new Vector3(0f, 9.06f, 5.8f), Quaternion.identity, new Vector3(21f, 0.34f, 0.46f), woodDarkMat, false);
+            for (int side = -1; side <= 1; side += 2)
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "侧梁_" + side, new Vector3(side * 9.2f, 9.06f, 3.9f), Quaternion.identity, new Vector3(0.36f, 0.34f, 13.5f), woodDarkMat, false);
+            SpawnProp(root.transform, "HallColumn", new Vector3(-9.4f, 0f, 1.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(-9.4f, 0f, 5.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(9.0f, 0f, 1.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(9.0f, 0f, 5.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(-7.7f, 1.4f, 8.58f), Quaternion.identity, 1.35f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(7.3f, 1.4f, 8.58f), Quaternion.identity, 1.35f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float lx = side < 0 ? -6.1f : 5.7f;
+                CreatePrimitive(root.transform, PrimitiveType.Cylinder, "展厅宫灯吊线_" + side, new Vector3(lx, 8.76f, 3.4f), Quaternion.identity, new Vector3(0.025f, 0.31f, 0.025f), woodDarkMat, false);
+                SpawnProp(root.transform, "Lantern", new Vector3(lx, 8.45f, 3.4f), Quaternion.identity, 1.32f);
+                AddPointLight(root.transform, "展厅宫灯光_" + side, new Vector3(lx, 7.3f, 3.4f), new Color(1f, 0.68f, 0.38f), 2.8f, 8.5f);
+            }
             return root;
         }
 
@@ -447,6 +508,27 @@ namespace BridgeViz
 
                 AddPointLight(exhibit.transform, "展台射灯", new Vector3(0f, 4.35f, -0.7f), new Color(1f, 0.86f, 0.66f), 4.6f, 10f);
             }
+
+            // 长廊建筑框架：梁架、立柱、背景木格栅与宫灯
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊顶梁_前", new Vector3(0f, 9.06f, 2.2f), Quaternion.identity, new Vector3(23f, 0.34f, 0.46f), woodDarkMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊顶梁_后", new Vector3(0f, 9.06f, 5.8f), Quaternion.identity, new Vector3(23f, 0.34f, 0.46f), woodDarkMat, false);
+            for (int side = -1; side <= 1; side += 2)
+                CreatePrimitive(root.transform, PrimitiveType.Cube, "长廊侧梁_" + side, new Vector3(side * 9.4f, 9.06f, 4.0f), Quaternion.identity, new Vector3(0.36f, 0.34f, 12.5f), woodDarkMat, false);
+            SpawnProp(root.transform, "HallColumn", new Vector3(-9.2f, 0f, 1.6f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(-9.2f, 0f, 5.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(9.2f, 0f, 1.6f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "HallColumn", new Vector3(9.2f, 0f, 5.4f), Quaternion.identity, 1.0f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(-4.1f, 1.45f, 8.58f), Quaternion.identity, 1.35f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(0f, 1.45f, 8.58f), Quaternion.identity, 1.35f);
+            SpawnProp(root.transform, "LatticePanel", new Vector3(4.1f, 1.45f, 8.58f), Quaternion.identity, 1.35f);
+            float[] lanternX = { -5.4f, -0.2f, 5.0f };
+            for (int i = 0; i < lanternX.Length; i++)
+            {
+                CreatePrimitive(root.transform, PrimitiveType.Cylinder, "长廊宫灯吊线_" + i, new Vector3(lanternX[i], 8.46f, 5.6f), Quaternion.identity, new Vector3(0.025f, 0.61f, 0.025f), woodDarkMat, false);
+                SpawnProp(root.transform, "Lantern", new Vector3(lanternX[i], 7.85f, 5.6f), Quaternion.identity, 1.32f);
+            }
+            AddPointLight(root.transform, "长廊宫灯光_L", new Vector3(-5.4f, 6.9f, 5.6f), new Color(1f, 0.68f, 0.38f), 2.4f, 8f);
+            AddPointLight(root.transform, "长廊宫灯光_R", new Vector3(5.0f, 6.9f, 5.6f), new Color(1f, 0.68f, 0.38f), 2.4f, 8f);
             return root;
         }
 
@@ -668,6 +750,74 @@ namespace BridgeViz
             float len = dir.magnitude;
             Quaternion rot = Quaternion.FromToRotation(Vector3.right, dir.normalized);
             CreatePrimitive(parent, PrimitiveType.Cube, name, mid, rot, new Vector3(len + 0.03f, thicknessY, thicknessZ), mat, false);
+        }
+
+        private static Material ResolvePropMaterial(Material src)
+        {
+            string n = src != null ? src.name : "";
+            if (n.Contains("LanternGlow")) return propGlowMat;
+            if (n.Contains("Coral")) return coralMat;
+            if (n.Contains("Bamboo")) return bambooMat;
+            if (n.Contains("Reed")) return reedMat;
+            if (n.Contains("WoodDark")) return woodDarkMat;
+            if (n.Contains("WoodLight")) return woodLightMat;
+            if (n.Contains("Wood")) return woodMat;
+            if (n.Contains("Gold")) return goldMat;
+            if (n.Contains("Roof")) return roofMat;
+            if (n.Contains("StoneLight")) return stoneLightMat;
+            if (n.Contains("Stone")) return stoneMat;
+            if (n.Contains("Metal")) return metalMat;
+            if (n.Contains("FoliageDark")) return foliageDarkMat;
+            if (n.Contains("Foliage")) return foliageMat;
+            if (n.Contains("HallWall")) return backdropMat;
+            return woodMat;
+        }
+
+        private static GameObject SpawnProp(Transform parent, string name, Vector3 pos, Quaternion rot, float scale = 1f)
+        {
+            if (!scenePropsChecked)
+            {
+                scenePropsChecked = true;
+                scenePropsPrefab = Resources.Load<GameObject>(ScenePropsPath);
+                if (scenePropsPrefab == null)
+                    Debug.LogWarning("[BridgeViz] 未找到场景道具模型：" + ScenePropsPath);
+            }
+            if (scenePropsPrefab == null) return null;
+            Transform tpl;
+            if (!propTemplates.TryGetValue(name, out tpl) || tpl == null)
+            {
+                tpl = null;
+                foreach (var t in scenePropsPrefab.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == name) { tpl = t; break; }
+                }
+                propTemplates[name] = tpl;
+                if (tpl == null) Debug.LogWarning("[BridgeViz] 场景道具缺少子对象：" + name);
+            }
+            if (tpl == null) return null;
+            var holder = new GameObject(name);
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = pos;
+            holder.transform.localRotation = rot;
+            holder.transform.localScale = Vector3.one * scale;
+            var go = Object.Instantiate(tpl.gameObject);
+            go.name = name + "_Mesh";
+            go.transform.SetParent(holder.transform, false);
+            // 保留 FBX 导入时自带的 270° 轴向校正旋转与缩放，不能覆盖成单位变换
+            go.transform.localPosition = tpl.localPosition;
+            go.transform.localRotation = tpl.localRotation;
+            go.transform.localScale = tpl.localScale;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var srcMats = r.sharedMaterials;
+                var dstMats = new Material[srcMats.Length];
+                for (int i = 0; i < srcMats.Length; i++) dstMats[i] = ResolvePropMaterial(srcMats[i]);
+                r.sharedMaterials = dstMats;
+            }
+            foreach (var c in go.GetComponentsInChildren<Collider>(true))
+                if (c != null) Object.Destroy(c);
+            return holder;
         }
 
         private static GameObject LoadHighDetailPrefab()
