@@ -47,6 +47,38 @@ namespace BridgeViz.EditorTools
             CreateMaterial(shader, dir, "M_Pedestal", "#22342E", 0.42f, 0f, null);
             CreateMaterial(shader, dir, "M_Backdrop", "#15251F", 0.12f, 0f, null);
             CreateMaterial(shader, dir, "M_Bench", "#3A2A1C", 0.24f, 0f, null);
+
+            // 动态溪水材质：BridgeViz/Water 着色器（流动波纹 + 顺流亮带 + 波峰泡沫）
+            var waterShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/BridgeVizWater.shader");
+            if (waterShader == null) waterShader = Shader.Find("BridgeViz/Water");
+            if (waterShader != null)
+            {
+                string wpath = dir + "/M_WaterFlow.mat";
+                var wm = AssetDatabase.LoadAssetAtPath<Material>(wpath);
+                if (wm == null)
+                {
+                    wm = new Material(waterShader);
+                    AssetDatabase.CreateAsset(wm, wpath);
+                }
+                wm.shader = waterShader;
+                Color c1, c2, c3;
+                ColorUtility.TryParseHtmlString("#1E6462", out c1);
+                ColorUtility.TryParseHtmlString("#0B3238", out c2);
+                ColorUtility.TryParseHtmlString("#A6E3D6", out c3);
+                if (wm.HasProperty("_ShallowColor")) wm.SetColor("_ShallowColor", c1);
+                if (wm.HasProperty("_DeepColor")) wm.SetColor("_DeepColor", c2);
+                if (wm.HasProperty("_FoamColor")) wm.SetColor("_FoamColor", c3);
+                if (wm.HasProperty("_FlowDir")) wm.SetVector("_FlowDir", new Vector4(0.18f, 0f, 1f, 0f));
+                if (wm.HasProperty("_FlowSpeed")) wm.SetFloat("_FlowSpeed", 1.0f);
+                if (wm.HasProperty("_RippleScale")) wm.SetFloat("_RippleScale", 1.35f);
+                if (wm.HasProperty("_WaveStrength")) wm.SetFloat("_WaveStrength", 0.78f);
+                if (wm.HasProperty("_FoamAmount")) wm.SetFloat("_FoamAmount", 0.46f);
+                EditorUtility.SetDirty(wm);
+            }
+            else
+            {
+                Debug.LogWarning("[BridgeViz] BridgeViz/Water shader not found, fallback to static water.");
+            }
         }
 
         private static void CreateMaterial(Shader shader, string dir, string name, string hex, float smoothness, float metallic, string emissionHex)

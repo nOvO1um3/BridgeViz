@@ -42,6 +42,11 @@ namespace BridgeViz
         private static GameObject scenePropsPrefab;
         private static bool scenePropsChecked;
         private static readonly Dictionary<string, Transform> propTemplates = new Dictionary<string, Transform>();
+        private const string GalleryBridgesPath = "Models/GalleryBridges";
+        private static GameObject galleryBridgesPrefab;
+        private static bool galleryBridgesChecked;
+        private static readonly Dictionary<string, Transform> galleryBridgeTemplates = new Dictionary<string, Transform>();
+        private static readonly Dictionary<string, Material> galleryMatCache = new Dictionary<string, Material>();
 
         private struct DetailPartDef
         {
@@ -128,8 +133,10 @@ namespace BridgeViz
             roofMat = MakeLit("M_Roof", UiKit.Hex("#2B3B3A"), 0.36f);
             goldMat = MakeLit("M_Gold", UiKit.Hex("#D8B25A"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.75f);
             ringMat = MakeLit("M_Gold", UiKit.Hex("#8C7A45"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.16f);
-            waterMat = MakeLit("M_Water", UiKit.Hex("#143F42"), 0.92f, 0.05f);
-            waterLightMat = MakeLit("M_WaterLight", UiKit.Hex("#1F5658"), 0.95f, 0.08f);
+            var waterFlowBase = Resources.Load<Material>("Materials/M_WaterFlow");
+            waterMat = waterFlowBase != null ? new Material(waterFlowBase) : MakeLit("M_Water", UiKit.Hex("#143F42"), 0.92f, 0.05f);
+            waterMat.name = "M_WaterFlow";
+            waterLightMat = MakeLit("M_WaterLight", UiKit.Hex("#3D8A84"), 0.95f, 0.08f, UiKit.Hex("#2E7773") * 0.30f);
             bankMat = MakeLit("M_Bank", UiKit.Hex("#29483A"), 0.18f);
             hillMat = MakeLit("M_Hill", UiKit.Hex("#152E2A"), 0.12f);
             floorMat = MakeLit("M_LabFloor", UiKit.Hex("#101C19"), 0.62f);
@@ -214,12 +221,19 @@ namespace BridgeViz
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_02", new Vector3(-4f, 2.4f, 46f), Quaternion.identity, new Vector3(34f, 15f, 26f), hillMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_03", new Vector3(20f, 2.0f, 42f), Quaternion.identity, new Vector3(36f, 13f, 24f), hillMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_04", new Vector3(42f, 1.6f, 46f), Quaternion.identity, new Vector3(30f, 11f, 22f), hillMat, false);
-            // 水面波纹带：几条浅色细带，让溪流不至于是一整块纯色
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_01", new Vector3(-2.4f, -0.036f, -3.4f), Quaternion.Euler(0f, 7f, 0f), new Vector3(2.6f, 0.012f, 0.08f), waterLightMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_02", new Vector3(2.8f, -0.036f, -5.2f), Quaternion.Euler(0f, -5f, 0f), new Vector3(3.4f, 0.012f, 0.09f), waterLightMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_03", new Vector3(-1.1f, -0.036f, -7.0f), Quaternion.Euler(0f, 4f, 0f), new Vector3(2.2f, 0.012f, 0.07f), waterLightMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_04", new Vector3(3.6f, -0.036f, -8.4f), Quaternion.Euler(0f, -8f, 0f), new Vector3(1.8f, 0.012f, 0.07f), waterLightMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_05", new Vector3(-3.8f, -0.036f, 5.2f), Quaternion.Euler(0f, 5f, 0f), new Vector3(2.4f, 0.012f, 0.07f), waterLightMat, false);
+            // 水面波纹带：沿溪流方向的浅色流光细带，由 WaterMotion 驱动向下游持续漂移
+            var ripples = new List<Transform>();
+            float[] rippleX = { -2.4f, 2.8f, -1.1f, 3.6f, -3.8f, 0.6f, -4.6f, 4.5f, 1.7f, -0.4f, 3.1f, -2.9f, 0.1f, -1.9f, 4.9f };
+            float[] rippleZ = { -3.4f, -5.2f, -7.0f, -8.4f, 5.2f, 8.6f, 1.4f, 3.3f, -1.7f, 6.4f, -10.2f, 10.4f, 2.4f, 9.2f, -6.3f };
+            float[] rippleLen = { 2.6f, 3.4f, 2.2f, 1.8f, 2.4f, 3.8f, 1.6f, 2.9f, 2.1f, 3.3f, 1.7f, 2.5f, 3.1f, 1.9f, 2.7f };
+            float[] rippleYaw = { 4f, -5f, 3f, -7f, 5f, -2f, 6f, -4f, 2f, -6f, 3f, -3f, 5f, -5f, 4f };
+            for (int i = 0; i < rippleX.Length; i++)
+            {
+                var r = CreatePrimitive(root.transform, PrimitiveType.Cube, "水纹_" + (i + 1).ToString("00"),
+                    new Vector3(rippleX[i], -0.036f, rippleZ[i]), Quaternion.Euler(0f, rippleYaw[i], 0f),
+                    new Vector3(0.055f, 0.010f, rippleLen[i]), waterLightMat, false);
+                ripples.Add(r.transform);
+            }
             // 岸边石块
             AddRock(root.transform, new Vector3(-6.35f, 0.36f, -4.6f), new Vector3(0.8f, 0.42f, 0.9f), 12f);
             AddRock(root.transform, new Vector3(-6.15f, 0.32f, -1.2f), new Vector3(0.55f, 0.34f, 0.7f), -18f);
@@ -235,7 +249,11 @@ namespace BridgeViz
             AddTree(root.transform, new Vector3(11.9f, 0.75f, -4.2f), 3.2f, 1.65f, foliageDarkMat);
             AddTree(root.transform, new Vector3(9.2f, 0.75f, 12.2f), 2.6f, 1.35f, foliageMat);
             // —— Blender 道具套件：乌篷船、芦苇、石灯、松树与竹丛，让山水场景更完整 ——
-            SpawnProp(root.transform, "Boat", new Vector3(2.7f, -0.035f, -5.2f), Quaternion.Euler(0f, 72f, 0f), 0.95f);
+            var boat = SpawnProp(root.transform, "Boat", new Vector3(2.7f, -0.035f, -5.2f), Quaternion.Euler(0f, 72f, 0f), 0.95f);
+            // 水景动画：船身轻微浮沉、漂移，水纹顺流循环移动
+            var waterMotion = root.AddComponent<WaterMotion>();
+            waterMotion.boat = boat != null ? boat.transform : null;
+            waterMotion.ripples = ripples.ToArray();
             SpawnProp(root.transform, "ReedClump", new Vector3(5.55f, -0.04f, -6.7f), Quaternion.Euler(0f, 24f, 0f), 0.98f);
             SpawnProp(root.transform, "ReedClump", new Vector3(5.95f, -0.04f, -4.1f), Quaternion.Euler(0f, 130f, 0f), 0.82f);
             SpawnProp(root.transform, "ReedClump", new Vector3(6.05f, -0.04f, -1.9f), Quaternion.Euler(0f, 210f, 0f), 0.90f);
@@ -486,9 +504,9 @@ namespace BridgeViz
                 switch (i)
                 {
                     case 0: BuildMiniMugong(holder.transform); break;
-                    case 1: BuildMiniWindRain(holder.transform); break;
-                    case 2: BuildMiniStoneArch(holder.transform); break;
-                    default: BuildMiniFlatBridge(holder.transform); break;
+                    case 1: if (!SpawnGalleryBridge(holder.transform, "WindRain")) BuildMiniWindRain(holder.transform); break;
+                    case 2: if (!SpawnGalleryBridge(holder.transform, "StoneArch")) BuildMiniStoneArch(holder.transform); break;
+                    default: if (!SpawnGalleryBridge(holder.transform, "FlatBridge")) BuildMiniFlatBridge(holder.transform); break;
                 }
 
                 var hot = exhibit.AddComponent<ExhibitHotspot>();
@@ -570,6 +588,77 @@ namespace BridgeViz
             CreatePrimitive(parent, PrimitiveType.Cube, "屋顶_R", new Vector3(0f, 1.63f, 0.27f), Quaternion.Euler(24f, 0f, 0f), new Vector3(3.3f, 0.08f, 0.72f), roofMat, false);
             CreatePrimitive(parent, PrimitiveType.Cube, "屋脊", new Vector3(0f, 1.80f, 0f), Quaternion.identity, new Vector3(3.35f, 0.07f, 0.10f), woodDarkMat, false);
             CreatePrimitive(parent, PrimitiveType.Sphere, "屋脊宝顶", new Vector3(0f, 1.90f, 0f), Quaternion.identity, Vector3.one * 0.14f, goldMat, false);
+        }
+
+        private static Material ResolveGalleryMaterial(Material src)
+        {
+            string n = src != null ? src.name : "";
+            if (n.EndsWith(" (Instance)")) n = n.Substring(0, n.Length - 11);
+            if (galleryMatCache.TryGetValue(n, out var cached) && cached != null) return cached;
+            Material found = null;
+            if (n.StartsWith("M_lq_")) found = Resources.Load<Material>("Materials/Langqiao/" + n);
+            if (found == null)
+            {
+                if (n.Contains("roof") || n.Contains("tile")) found = roofMat;
+                else if (n.Contains("stone") || n.Contains("plinth")) found = n.Contains("light") ? stoneLightMat : stoneMat;
+                else if (n.Contains("gold") || n.Contains("gilt")) found = goldMat;
+                else if (n.Contains("lantern") || n.Contains("glow")) found = propGlowMat;
+                else if (n.Contains("cinnabar") || n.Contains("tassel") || n.Contains("red")) found = coralMat;
+                else if (n.Contains("wood") || n.Contains("beam") || n.Contains("column")) found = n.Contains("dark") ? woodDarkMat : woodMat;
+                else found = woodMat;
+                if (src != null) Debug.LogWarning("[BridgeViz] 图鉴桥材质未找到，使用回退：" + n);
+            }
+            galleryMatCache[n] = found;
+            return found;
+        }
+
+        private static bool SpawnGalleryBridge(Transform parent, string name)
+        {
+            if (!galleryBridgesChecked)
+            {
+                galleryBridgesChecked = true;
+                galleryBridgesPrefab = Resources.Load<GameObject>(GalleryBridgesPath);
+                if (galleryBridgesPrefab == null)
+                    Debug.LogWarning("[BridgeViz] 未找到三桥高精度模型：" + GalleryBridgesPath);
+            }
+            if (galleryBridgesPrefab == null) return false;
+            Transform tpl;
+            if (!galleryBridgeTemplates.TryGetValue(name, out tpl) || tpl == null)
+            {
+                tpl = null;
+                foreach (var t in galleryBridgesPrefab.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == name) { tpl = t; break; }
+                }
+                galleryBridgeTemplates[name] = tpl;
+                if (tpl == null) Debug.LogWarning("[BridgeViz] 三桥模型中缺少子对象：" + name);
+            }
+            if (tpl == null) return false;
+
+            var holder = new GameObject(name + "_高精度");
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = Vector3.zero;
+            holder.transform.localRotation = Quaternion.identity;
+            holder.transform.localScale = Vector3.one;
+
+            var go = Object.Instantiate(tpl.gameObject);
+            go.name = name + "_Mesh";
+            go.transform.SetParent(holder.transform, false);
+            // 保留 FBX 导入自带的轴向校正旋转与缩放
+            go.transform.localPosition = tpl.localPosition;
+            go.transform.localRotation = tpl.localRotation;
+            go.transform.localScale = tpl.localScale;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var srcMats = r.sharedMaterials;
+                var dstMats = new Material[srcMats.Length];
+                for (int i = 0; i < srcMats.Length; i++) dstMats[i] = ResolveGalleryMaterial(srcMats[i]);
+                r.sharedMaterials = dstMats;
+            }
+            foreach (var c in go.GetComponentsInChildren<Collider>(true))
+                if (c != null) Object.Destroy(c);
+            return true;
         }
 
         private static void BuildMiniWindRain(Transform parent)
