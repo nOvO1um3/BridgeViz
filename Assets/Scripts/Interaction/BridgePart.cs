@@ -12,6 +12,8 @@ namespace BridgeViz
         [TextArea(3, 8)] public string description;
         public Vector3 explodeOffset;
         public Color baseColor = Color.white;
+        // 高精度模型每个部件下包含多个不同颜色的材质组，高亮时保留原始材质颜色。
+        public bool preserveMaterialColors;
     }
 
     public class ExplodeController : MonoBehaviour

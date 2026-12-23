@@ -28,6 +28,29 @@ namespace BridgeViz
     {
         private static Material woodMat, woodDarkMat, woodLightMat, stoneMat, roofMat, goldMat, ringMat, waterMat, bankMat, hillMat, floorMat, pedestalMat, backdropMat, benchMat;
 
+        private const string HighDetailPrefabPath = "Models/LangqiaoHighDetail";
+        private static GameObject highDetailPrefab;
+        private static bool highDetailChecked;
+
+        private struct DetailPartDef
+        {
+            public string id, displayName, materialName, functionText, description, baseHex;
+            public Vector3 explodeOffset;
+        }
+
+        // 8 个部件 ID 与工坊/实验室交互一一对应；explodeOffset 使用模型自身坐标（米），由根节点统一缩放。
+        private static readonly DetailPartDef[] DetailPartDefs =
+        {
+            new DetailPartDef { id = "foundation", displayName = "01 桥台与基础", materialName = "石材 / 块石", functionText = "把桥面与木拱荷载传到两岸地基。", description = "桥台与基础是廊桥的承重起点，块石砌筑抵御水流冲刷。", explodeOffset = new Vector3(0f, 0f, 0f), baseHex = "#6B726C" },
+            new DetailPartDef { id = "arch_lower", displayName = "02 下拱 · 三节苗", materialName = "杉木 / 拱骨", functionText = "作为编木拱的第一层拱骨，承受桥面传来的竖向荷载。", description = "三节苗由短木与长木相接，是编木拱系统的基础层。", explodeOffset = new Vector3(0f, 1.4f, -4.0f), baseHex = "#6E4326" },
+            new DetailPartDef { id = "arch_upper", displayName = "03 上拱 · 五节苗", materialName = "杉木 / 拱骨", functionText = "与下拱交错穿插，形成互承体系，把集中荷载分散到拱架。", description = "五节苗与三节苗上下交织，节点相互挤压，使木拱成为整体。", explodeOffset = new Vector3(0f, 3.0f, 4.0f), baseHex = "#9A6238" },
+            new DetailPartDef { id = "beams", displayName = "04 横梁与穿插木", materialName = "杉木 / 横木", functionText = "连接两侧拱架与立柱，保证横向稳定。", description = "横梁将两侧拱架连成整体，并把桥面荷载分配给拱骨。", explodeOffset = new Vector3(0f, 4.4f, 0f), baseHex = "#6E4326" },
+            new DetailPartDef { id = "deck", displayName = "05 桥面与桥板", materialName = "木板 / 桥面", functionText = "形成人行通道，并把荷载传给横梁与拱骨。", description = "桥面板铺设在横梁之上，是行人直接接触的界面。", explodeOffset = new Vector3(0f, 5.0f, 0f), baseHex = "#C08A55" },
+            new DetailPartDef { id = "columns", displayName = "06 廊屋立柱", materialName = "杉木 / 立柱", functionText = "支撑屋顶、形成廊屋空间，同时保护桥面与木拱免受雨水侵蚀。", description = "廊屋立柱把屋顶荷载传至桥面与拱架，形成“桥上有屋”的形制。", explodeOffset = new Vector3(0f, 6.0f, 0f), baseHex = "#9A6238" },
+            new DetailPartDef { id = "roof", displayName = "07 屋顶", materialName = "青瓦 / 木构", functionText = "遮风避雨，延长木构寿命，也是廊桥最具识别度的外观轮廓。", description = "屋面覆盖在廊屋之上，保护木构主体免受日晒雨淋。", explodeOffset = new Vector3(0f, 8.4f, 0f), baseHex = "#2B3B3A" },
+            new DetailPartDef { id = "railing", displayName = "08 栏杆与护栏", materialName = "杉木 / 栏杆", functionText = "保障行人安全，同时界定廊屋内部空间。", description = "栏杆与立柱共同构成廊屋的边界，也强化了廊桥的线性轮廓。", explodeOffset = new Vector3(0f, 5.6f, -2.6f), baseHex = "#6E4326" }
+        };
+
         public static WorldBundle CreateWorld()
         {
             var bundle = new WorldBundle();
@@ -87,13 +110,13 @@ namespace BridgeViz
             woodMat = MakeLit("M_Wood", UiKit.Hex("#9A6238"), 0.28f);
             woodDarkMat = MakeLit("M_WoodDark", UiKit.Hex("#6E4326"), 0.24f);
             woodLightMat = MakeLit("M_WoodLight", UiKit.Hex("#C08A55"), 0.30f);
-            stoneMat = MakeLit("M_Stone", UiKit.Hex("#6B726C"), 0.18f);
+            stoneMat = MakeLit("M_Stone", UiKit.Hex("#7B827C"), 0.22f);
             roofMat = MakeLit("M_Roof", UiKit.Hex("#2B3B3A"), 0.36f);
-            goldMat = MakeLit("M_Gold", UiKit.Hex("#D8B25A"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.9f);
+            goldMat = MakeLit("M_Gold", UiKit.Hex("#D8B25A"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.75f);
             ringMat = MakeLit("M_Gold", UiKit.Hex("#8C7A45"), 0.45f, 0.2f, UiKit.Hex("#D8B25A") * 0.16f);
-            waterMat = MakeLit("M_Water", UiKit.Hex("#18494A"), 0.92f, 0.05f);
-            bankMat = MakeLit("M_Bank", UiKit.Hex("#2D4A3B"), 0.18f);
-            hillMat = MakeLit("M_Hill", UiKit.Hex("#1E3B34"), 0.12f);
+            waterMat = MakeLit("M_Water", UiKit.Hex("#143F42"), 0.92f, 0.05f);
+            bankMat = MakeLit("M_Bank", UiKit.Hex("#29483A"), 0.18f);
+            hillMat = MakeLit("M_Hill", UiKit.Hex("#152E2A"), 0.12f);
             floorMat = MakeLit("M_LabFloor", UiKit.Hex("#101C19"), 0.62f);
             pedestalMat = MakeLit("M_Pedestal", UiKit.Hex("#22342E"), 0.42f);
             backdropMat = MakeLit("M_Backdrop", UiKit.Hex("#15251F"), 0.12f);
@@ -155,15 +178,16 @@ namespace BridgeViz
             // Banks
             CreatePrimitive(root.transform, PrimitiveType.Cube, "左岸", new Vector3(-10f, 0.3f, 0f), Quaternion.identity, new Vector3(7f, 0.9f, 34f), bankMat, false);
             CreatePrimitive(root.transform, PrimitiveType.Cube, "右岸", new Vector3(10f, 0.3f, 0f), Quaternion.identity, new Vector3(7f, 0.9f, 34f), bankMat, false);
-            // Low-poly hills in the back
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "远山_01", new Vector3(-19f, 3.5f, 29f), Quaternion.Euler(0f, 45f, 0f), new Vector3(20f, 16f, 20f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "远山_02", new Vector3(-3f, 5.0f, 35f), Quaternion.Euler(0f, 45f, 0f), new Vector3(24f, 22f, 24f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "远山_03", new Vector3(18f, 4.0f, 30f), Quaternion.Euler(0f, 45f, 0f), new Vector3(22f, 18f, 22f), hillMat, false);
-            CreatePrimitive(root.transform, PrimitiveType.Cube, "远山_04", new Vector3(32f, 2.5f, 36f), Quaternion.Euler(0f, 45f, 0f), new Vector3(18f, 13f, 18f), hillMat, false);
-            // Sun
-            CreatePrimitive(root.transform, PrimitiveType.Sphere, "落日", new Vector3(-15f, 13f, 30f), Quaternion.identity, new Vector3(3.4f, 3.4f, 3.4f), goldMat, false);
-            // Bridge
-            var bridge = BuildBridge(root.transform, new Vector3(0f, 0f, 0f), 1f);
+            // 石砌驳岸，让桥台与两岸自然衔接
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "左岸驳岸", new Vector3(-6.55f, 0.20f, 0f), Quaternion.identity, new Vector3(0.45f, 0.52f, 34f), stoneMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Cube, "右岸驳岸", new Vector3(6.55f, 0.20f, 0f), Quaternion.identity, new Vector3(0.45f, 0.52f, 34f), stoneMat, false);
+            // 远处山峦：用柔和起伏的圆丘代替生硬的斜方块，在雾气中形成层次
+            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_01", new Vector3(-26f, 1.8f, 40f), Quaternion.identity, new Vector3(38f, 12f, 24f), hillMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_02", new Vector3(-4f, 2.4f, 46f), Quaternion.identity, new Vector3(34f, 15f, 26f), hillMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_03", new Vector3(20f, 2.0f, 42f), Quaternion.identity, new Vector3(36f, 13f, 24f), hillMat, false);
+            CreatePrimitive(root.transform, PrimitiveType.Sphere, "远山_04", new Vector3(42f, 1.6f, 46f), Quaternion.identity, new Vector3(30f, 11f, 22f), hillMat, false);
+            // Bridge（景观模式隐藏展示底座，让桥台自然落在两岸之间）
+            BuildBridge(root.transform, new Vector3(0f, -0.03f, 0f), 1f, 0.42f, true);
             return root;
         }
 
@@ -186,7 +210,7 @@ namespace BridgeViz
             var l2 = fill2.AddComponent<Light>();
             l2.type = LightType.Point; l2.color = new Color(0.55f, 0.82f, 0.78f); l2.intensity = 5f; l2.range = 18f;
 
-            bridge = BuildBridge(root.transform, new Vector3(0f, 0.08f, 0f), 1.1f);
+            bridge = BuildBridge(root.transform, new Vector3(0f, 0.08f, 0f), 1.1f, 0.38f, false);
             return root;
         }
 
@@ -205,11 +229,93 @@ namespace BridgeViz
             var l = fill.AddComponent<Light>();
             l.type = LightType.Point; l.color = new Color(1f, 0.78f, 0.52f); l.intensity = 8f; l.range = 22f;
 
-            bridge = BuildBridge(root.transform, new Vector3(0f, 0.02f, 0f), 0.88f);
+            bridge = BuildBridge(root.transform, new Vector3(0f, 0.06f, 0f), 0.88f, 0.34f, false);
             return root;
         }
 
-        private static BridgeInstance BuildBridge(Transform parent, Vector3 origin, float scale)
+        private static GameObject LoadHighDetailPrefab()
+        {
+            if (!highDetailChecked)
+            {
+                highDetailChecked = true;
+                highDetailPrefab = Resources.Load<GameObject>(HighDetailPrefabPath);
+                if (highDetailPrefab == null)
+                    Debug.LogWarning("[BridgeViz] 未找到高精度模型 Prefab，回退到程序化占位模型：" + HighDetailPrefabPath);
+            }
+            return highDetailPrefab;
+        }
+
+        private static BridgeInstance BuildBridge(Transform parent, Vector3 origin, float placeholderScale, float detailScale, bool hidePlinth)
+        {
+            var prefab = LoadHighDetailPrefab();
+            if (prefab != null) return BuildDetailBridge(parent, origin, detailScale, prefab, hidePlinth);
+            return BuildPlaceholderBridge(parent, origin, placeholderScale);
+        }
+
+        private static BridgeInstance BuildDetailBridge(Transform parent, Vector3 origin, float scale, GameObject prefab, bool hidePlinth)
+        {
+            var inst = new BridgeInstance();
+            var root = new GameObject("廊桥模型");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = origin;
+            root.transform.localScale = Vector3.one * scale;
+            inst.root = root;
+
+            var model = Object.Instantiate(prefab, root.transform);
+            model.name = "LangqiaoHighDetail";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            foreach (var def in DetailPartDefs)
+            {
+                Transform partTransform = null;
+                foreach (Transform child in model.transform)
+                {
+                    if (child.name == def.id) { partTransform = child; break; }
+                }
+                if (partTransform == null)
+                {
+                    Debug.LogError("[BridgeViz] 高精度模型缺少部件节点：" + def.id);
+                    continue;
+                }
+                var part = partTransform.GetComponent<BridgePart>();
+                if (part == null) part = partTransform.gameObject.AddComponent<BridgePart>();
+                part.partId = def.id;
+                part.displayName = def.displayName;
+                part.materialName = def.materialName;
+                part.functionText = def.functionText;
+                part.description = def.description;
+                part.explodeOffset = def.explodeOffset;
+                part.baseColor = UiKit.Hex(def.baseHex);
+                part.preserveMaterialColors = true;
+                inst.parts.Add(part);
+            }
+
+            if (hidePlinth)
+            {
+                Transform plinth = FindDeepChild(model.transform, "mat_plinth_dark");
+                if (plinth != null) plinth.gameObject.SetActive(false);
+            }
+
+            var explode = root.AddComponent<ExplodeController>();
+            explode.Init(inst.parts);
+            inst.explode = explode;
+            return inst;
+        }
+
+        private static Transform FindDeepChild(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == name) return child;
+                var found = FindDeepChild(child, name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static BridgeInstance BuildPlaceholderBridge(Transform parent, Vector3 origin, float scale)
         {
             var inst = new BridgeInstance();
             var root = new GameObject("廊桥模型");

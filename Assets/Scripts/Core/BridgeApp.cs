@@ -885,7 +885,7 @@ namespace BridgeViz
                 ("右键拖动", "旋转视角", "按住鼠标右键拖动，绕廊桥旋转观察。"),
                 ("滚轮", "缩放模型", "向上滚放大，向下滚缩小；双击“复位模型”回到初始视角。"),
                 ("左键点击", "选择构件", "直接点击模型上的任意构件，或点击左侧构件名称。"),
-                ("爆炸拆解", "分层查看", "点击“爆炸拆解”，八类构件向上/下分开；再次点击“合拢模型”恢复。"),
+                ("爆炸拆解", "分层查看", "点击“爆炸拆解”，八类构件前后上下分开；再次点击“合拢模型”恢复。"),
                 ("自动旋转", "整体浏览", "打开自动旋转，模型缓慢转动；右键拖动后会自动停止。"),
                 ("营造工坊", "动手搭建", "按六步顺序选择构件，顺序错误会给出提示并计次。")
             };
@@ -1502,7 +1502,7 @@ namespace BridgeViz
                 world.cam.backgroundColor = UiKit.Hex("#110D09");
                 world.keyLight.color = new Color(1f, 0.82f, 0.62f);
                 world.keyLight.intensity = 0.95f;
-                world.orbit.SetView(new Vector3(-1.4f, 2.2f, 0f), 16.5f, 16f, 12f, false);
+                world.orbit.SetView(new Vector3(-1.1f, 1.15f, 0f), 16.8f, 16f, 12f, false);
                 ClearHighlight();
             }
             if (changed) world.orbit.Snap();
@@ -1570,14 +1570,34 @@ namespace BridgeViz
             {
                 bool isSelected = p == selectedPart;
                 bool isHover = p == hoveredPart;
-                Color emission = isSelected ? UiKit.Gold * 0.55f : (isHover ? UiKit.Gold * 0.22f : Color.black);
+                Color emission = isSelected ? UiKit.Gold * 0.34f : (isHover ? UiKit.Gold * 0.14f : Color.black);
                 Color baseCol = isSelected ? Color.Lerp(p.baseColor, Color.white, 0.20f) : (isHover ? Color.Lerp(p.baseColor, Color.white, 0.10f) : p.baseColor);
                 foreach (var r in p.GetComponentsInChildren<Renderer>())
                 {
                     if (r == null) continue;
                     r.GetPropertyBlock(mpb);
-                    mpb.SetColor("_BaseColor", baseCol);
-                    mpb.SetColor("_EmissionColor", emission);
+                    if (p.preserveMaterialColors)
+                    {
+                        // 高精度模型保留每个构件的原材质颜色，高亮只做轻微提亮与金色自发光。
+                        var mat = r.sharedMaterial;
+                        Color origBase = (mat != null && mat.HasProperty("_BaseColor")) ? mat.GetColor("_BaseColor") : Color.white;
+                        Color origEmission = (mat != null && mat.HasProperty("_EmissionColor")) ? mat.GetColor("_EmissionColor") : Color.black;
+                        if (isSelected || isHover)
+                        {
+                            mpb.SetColor("_BaseColor", Color.Lerp(origBase, Color.white, isSelected ? 0.10f : 0.05f));
+                            mpb.SetColor("_EmissionColor", origEmission + emission * 0.55f);
+                        }
+                        else
+                        {
+                            mpb.SetColor("_BaseColor", origBase);
+                            mpb.SetColor("_EmissionColor", origEmission);
+                        }
+                    }
+                    else
+                    {
+                        mpb.SetColor("_BaseColor", baseCol);
+                        mpb.SetColor("_EmissionColor", emission);
+                    }
                     r.SetPropertyBlock(mpb);
                 }
             }
